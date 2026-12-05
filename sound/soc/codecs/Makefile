@@ -190,6 +190,12 @@ snd-soc-mt6357-y := mt6357.o
 snd-soc-mt6358-y := mt6358.o
 snd-soc-mt6359-y := mt6359.o
 snd-soc-mt6359-accdet-y := mt6359-accdet.o
+# The MT6877 vendor audio stack (SND_SOC_MTK_SMART_PHONE) uses the 6.6 vendor
+# MT6359 codec and accdet, which replace the mainline ones. The mainline
+# drivers that need the mainline codec depend on !SND_SOC_MTK_SMART_PHONE.
+ifneq ($(CONFIG_SND_SOC_MTK_SMART_PHONE),)
+snd-soc-mt6359-y := mt6359_vendor/mt6359.o
+endif
 snd-soc-mt6660-y := mt6660.o
 snd-soc-nau8315-y := nau8315.o
 snd-soc-nau8325-y := nau8325.o
@@ -616,7 +622,11 @@ obj-$(CONFIG_SND_SOC_MT6351)	+= snd-soc-mt6351.o
 obj-$(CONFIG_SND_SOC_MT6357)	+= snd-soc-mt6357.o
 obj-$(CONFIG_SND_SOC_MT6358)	+= snd-soc-mt6358.o
 obj-$(CONFIG_SND_SOC_MT6359)	+= snd-soc-mt6359.o
+ifeq ($(CONFIG_SND_SOC_MTK_SMART_PHONE),)
 obj-$(CONFIG_SND_SOC_MT6359_ACCDET) += mt6359-accdet.o
+else
+obj-$(CONFIG_SND_SOC_MT6359_ACCDET) += mt6359_vendor/mt6359-accdet.o
+endif
 obj-$(CONFIG_SND_SMARTPA_AW882XX)	+= aw882xx/
 obj-$(CONFIG_SND_SOC_MT6660)	+= snd-soc-mt6660.o
 obj-$(CONFIG_SND_SOC_NAU8315)   += snd-soc-nau8315.o

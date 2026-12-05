@@ -14,7 +14,7 @@
 #include "mt6853-afe-common.h"
 #include "mt6853-afe-clk.h"
 #include "mt6853-afe-gpio.h"
-#include "../../codecs/mt6359.h"
+#include "../../codecs/mt6359_vendor/mt6359.h"
 #include "../common_vendor/mtk-sp-spk-amp.h"
 #include "../common_vendor/mtk-afe-platform-driver.h"
 
