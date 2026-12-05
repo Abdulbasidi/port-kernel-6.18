@@ -20,7 +20,7 @@ TRACE_EVENT(layer_layout,
 	),
 
 	TP_fast_assign(
-		__assign_str(msg, msg);
+		__assign_str(msg);
 	),
 
 	TP_printk("%s", __get_str(msg))
@@ -36,7 +36,7 @@ TRACE_EVENT(layer_bw,
 	),
 
 	TP_fast_assign(
-		__assign_str(msg, msg);
+		__assign_str(msg);
 	),
 
 	TP_printk("%s", __get_str(msg))
