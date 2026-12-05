@@ -1420,7 +1420,7 @@ static int tz_system_probe(struct platform_device *pdev)
 
 	return ret;
 }
-static int tz_system_remove(struct platform_device *pdev)
+static void tz_system_remove(struct platform_device *pdev)
 {
 	struct tipc_k_port *port;
 	int id = 0;
@@ -1430,8 +1430,6 @@ static int tz_system_remove(struct platform_device *pdev)
 	idr_for_each_entry(&port_idr, port, id) {
 		_free_port(&port->refcount);
 	}
-
-	return 0;
 }
 
 #define MODULE_NAME "trusty_gz"

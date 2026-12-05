@@ -326,7 +326,7 @@ static int trusted_mem_init(struct platform_device *pdev)
 	return TMEM_OK;
 }
 
-static int trusted_mem_exit(struct platform_device *pdev)
+static void trusted_mem_exit(struct platform_device *pdev)
 {
 #if IS_ENABLED(CONFIG_MTK_GZ_KREE)
 	tmem_mpu_vio_exit();
@@ -346,8 +346,6 @@ static int trusted_mem_exit(struct platform_device *pdev)
 #endif
 
 	trusted_mem_subsys_exit();
-
-	return 0;
 }
 
 static const struct of_device_id tm_of_match_table[] = {

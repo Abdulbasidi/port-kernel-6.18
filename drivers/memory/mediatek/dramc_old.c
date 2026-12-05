@@ -392,9 +392,8 @@ static int dramc_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int dramc_remove(struct platform_device *dev)
+static void dramc_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 static const struct of_device_id dramc_of_ids[] = {
