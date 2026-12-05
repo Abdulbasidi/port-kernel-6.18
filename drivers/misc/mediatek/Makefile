@@ -39,6 +39,12 @@ obj-$(CONFIG_MTK_SERIAL)	+= uart/
 obj-$(CONFIG_MTK_PWM)	    += pwm/
 obj-$(CONFIG_MTK_IRTX_PWM_SUPPORT) += irtx/
 obj-$(CONFIG_MTK_TINYSYS_SCP_SUPPORT) += scp/
+obj-$(CONFIG_MTK_ACCDET) += accdet/
+obj-$(CONFIG_MTK_AUDIODSP_SUPPORT) += adsp/
+obj-$(CONFIG_MTK_AUDIO_IPI) += audio_ipi/
+obj-$(CONFIG_MTK_MT6382_BDG) += hifi4dsp_spi/
+obj-$(CONFIG_MTK_VOW_SUPPORT) += vow/
+obj-$(CONFIG_MTK_ULTRASND_PROXIMITY) += elliptic/
 
 
 ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6768" "mt6739" "mt6785"))

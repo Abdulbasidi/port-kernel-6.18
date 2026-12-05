@@ -2736,6 +2736,12 @@ config SND_SOC_MT6359_ACCDET
 	  for ASoC codec soc-jack detection mechanism.
 	  Select N if you don't have jack on board.
 
+config SND_SMARTPA_AW882XX
+	tristate "SoC Audio for Awinic AW882xx"
+	depends on I2C
+	help
+	  Enable support for Awinic AW882xx smart amplifier codec drivers.
+
 config SND_SOC_MT6660
 	tristate "Mediatek MT6660 Speaker Amplifier"
 	depends on I2C
