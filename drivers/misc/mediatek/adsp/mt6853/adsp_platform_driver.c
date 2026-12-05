@@ -25,7 +25,22 @@
 #include <linux/arm-smccc.h> /* for Kernel Native SMC API */
 #include <linux/vmalloc.h>
 #include <mt-plat/mtk_secure_api.h> /* for SMC ID table */
-#include <mt6853-afe-common.h>
+
+/*
+ * SMC operations of MTK_SIP_AUDIO_CONTROL used by the ADSP suspend path.
+ * They used to come from sound/soc/mediatek/mt6853/mt6853-afe-common.h,
+ * which pulls in the whole ASoC AFE headers. Keep the same values here.
+ */
+enum mtk_audio_smc_call_op {
+	MTK_AUDIO_SMC_OP_INIT = 0,
+	MTK_AUDIO_SMC_OP_DRAM_REQUEST,
+	MTK_AUDIO_SMC_OP_DRAM_RELEASE,
+	MTK_AUDIO_SMC_OP_FM_REQUEST,
+	MTK_AUDIO_SMC_OP_FM_RELEASE,
+	MTK_AUDIO_SMC_OP_ADSP_REQUEST,
+	MTK_AUDIO_SMC_OP_ADSP_RELEASE,
+	MTK_AUDIO_SMC_OP_NUM
+};
 
 struct wait_queue_head adsp_waitq;
 struct workqueue_struct *adsp_wq;
