@@ -333,7 +333,7 @@ exit:
 }
 
 
-int mi_disp_log_debugfs_open(struct inode *inode, struct file *file)
+static int mi_disp_log_debugfs_open(struct inode *inode, struct file *file)
 {
 	struct disp_log_read *read_ptr = NULL;
 
@@ -456,7 +456,7 @@ out:
 	return ret;
 }
 
-int mi_disp_log_open(struct inode *inode, struct file *file)
+static int mi_disp_log_open(struct inode *inode, struct file *file)
 {
 	file->private_data = g_disp_log;
 	return 0;

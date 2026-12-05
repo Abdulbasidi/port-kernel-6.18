@@ -45,8 +45,7 @@
 struct disp_feature *g_disp_feature = NULL;
 
 #ifdef CONFIG_MI_DISP_BRIGTHNESS_CLONE_COOLER
-extern int mi_cooler_brightness_clone_init(struct mtk_dsi *display);
-extern void mi_cooler_brightness_clone_exit(void);
+#include "mi_cooler_brightness_clone.h"
 #endif
 
 struct disp_feature *mi_get_disp_feature(void)

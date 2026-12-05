@@ -3623,7 +3623,7 @@ static char *ddp_clock_0_mt6781(int bit)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name(unsigned int regval)
+static char *mtk_ddp_get_mutex_sof_name(unsigned int regval)
 {
 	switch (regval) {
 	case MUTEX_SOF_SINGLE_MODE:
@@ -6529,7 +6529,7 @@ void mtk_disp_mutex_trigger(struct mtk_disp_mutex *mutex, void *handle)
 		       ddp->regs_pa + DISP_REG_MUTEX_EN(mutex->id), 1, ~0);
 }
 
-void mtk_disp_mutex_inten_enable(struct mtk_disp_mutex *mutex)
+static void mtk_disp_mutex_inten_enable(struct mtk_disp_mutex *mutex)
 {
 	struct mtk_ddp *ddp =
 		container_of(mutex, struct mtk_ddp, mutex[mutex->id]);

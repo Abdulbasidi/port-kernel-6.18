@@ -5,6 +5,7 @@
  */
 #include <linux/notifier.h>
 #include "mtk_drm_trace.h"
+#include "mi_disp_notifier.h"
 
 static BLOCKING_NOTIFIER_HEAD(mi_disp_notifier_list);
 

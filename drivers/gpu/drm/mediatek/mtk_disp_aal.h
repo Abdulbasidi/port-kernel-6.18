@@ -156,5 +156,5 @@ int mtk_drm_ioctl_aal_get_size(struct drm_device *dev, void *data,
 int mtk_drm_ioctl_aal_set_param(struct drm_device *dev, void *data,
 	struct drm_file *file_priv);
 
+bool disp_aal_is_support(void);
 #endif
-

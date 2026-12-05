@@ -941,4 +941,5 @@ void mtk_crtc_stop_for_pm(struct mtk_drm_crtc *mtk_crtc, bool need_wait);
 bool mtk_crtc_frame_buffer_existed(void);
 int m4u_sec_init(void);
 
+int mtk_drm_setbacklight(struct drm_crtc *crtc, unsigned int level);
 #endif /* MTK_DRM_CRTC_H */

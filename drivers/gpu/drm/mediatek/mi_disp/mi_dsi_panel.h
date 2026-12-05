@@ -336,4 +336,5 @@ int mi_dsi_panel_get_wp_info(struct mtk_dsi *dsi, char *buf, size_t size);
 
 void mi_dsi_panel_tigger_dimming_work(struct mtk_dsi *dsi);
 
+int get_lockdown_info_for_nvt(unsigned char *p_lockdown_info);
 #endif /* _DSI_PANEL_MI_H_ */

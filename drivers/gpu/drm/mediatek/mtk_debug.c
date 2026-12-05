@@ -49,6 +49,7 @@ static const struct proc_ops __name = { \
 #include "mtk_drm_fb.h"
 #include "mtk_drm_fbdev.h"
 #include "mtk_disp_aal.h"
+#include "mi_panel_ext.h"
 #ifdef CONFIG_MTK_HDMI_SUPPORT
 #include "mtk_dp_debug.h"
 #endif
@@ -332,7 +333,7 @@ int mtk_dprec_logger_pr(unsigned int type, char *fmt, ...)
 	return n;
 }
 
-int mtk_dprec_logger_get_buf(enum DPREC_LOGGER_PR_TYPE type, char *stringbuf,
+static int mtk_dprec_logger_get_buf(enum DPREC_LOGGER_PR_TYPE type, char *stringbuf,
 			     int len)
 {
 	int n = 0;
@@ -627,7 +628,7 @@ static void mtk_fake_engine_share_port_config(struct drm_crtc *crtc,
 	}
 }
 
-void fake_engine(struct drm_crtc *crtc, unsigned int idx, unsigned int en,
+static void fake_engine(struct drm_crtc *crtc, unsigned int idx, unsigned int en,
 		unsigned int wr_en, unsigned int rd_en, unsigned int wr_pat1,
 		unsigned int wr_pat2, unsigned int latency,
 		unsigned int preultra_cnt,
@@ -755,7 +756,7 @@ void fake_engine(struct drm_crtc *crtc, unsigned int idx, unsigned int en,
 	}
 }
 
-void dump_fake_engine(void __iomem *config_regs)
+static void dump_fake_engine(void __iomem *config_regs)
 {
 	DDPDUMP("=================Dump Fake_engine================\n");
 		mtk_serial_dump_reg(config_regs, 0x100, 1);
@@ -979,7 +980,7 @@ int mtk_ddic_dsi_read_cmd(struct mtk_ddic_dsi_msg *cmd_msg)
 	return ret;
 }
 
-void ddic_dsi_send_cmd_test(unsigned int case_num)
+static void ddic_dsi_send_cmd_test(unsigned int case_num)
 {
 	unsigned int i = 0, j = 0;
 	int ret;
@@ -1123,7 +1124,7 @@ done:
 	DDPMSG("%s end -\n", __func__);
 }
 
-void ddic_dsi_read_cmd_test(unsigned int case_num)
+static void ddic_dsi_read_cmd_test(unsigned int case_num)
 {
 	unsigned int i = 0, j = 0;
 	unsigned int ret_dlen = 0;
@@ -1522,7 +1523,7 @@ static void mtk_drm_cwb_info_init(struct drm_crtc *crtc)
 		cwb_info->buffer[0].dst_roi.height);
 }
 
-bool mtk_drm_cwb_enable(int en,
+static bool mtk_drm_cwb_enable(int en,
 			const struct mtk_cwb_funcs *funcs,
 			enum CWB_BUFFER_TYPE type)
 {
@@ -1567,7 +1568,7 @@ bool mtk_drm_cwb_enable(int en,
 	return true;
 }
 
-bool mtk_drm_set_cwb_roi(struct mtk_rect rect)
+static bool mtk_drm_set_cwb_roi(struct mtk_rect rect)
 {
 	struct drm_crtc *crtc;
 	struct mtk_drm_crtc *mtk_crtc;
@@ -1691,7 +1692,7 @@ void mtk_drm_cwb_backup_copy_size(void)
 	mtk_ddp_comp_io_cmd(comp, NULL, WDMA_READ_DST_SIZE, cwb_info);
 }
 
-bool mtk_drm_set_cwb_user_buf(void *user_buffer, enum CWB_BUFFER_TYPE type)
+static bool mtk_drm_set_cwb_user_buf(void *user_buffer, enum CWB_BUFFER_TYPE type)
 {
 	struct drm_crtc *crtc;
 	struct mtk_drm_crtc *mtk_crtc;
@@ -2645,7 +2646,7 @@ DEFINE_PROC_OPS_ATTRIBUTE(disp_met_fops, disp_met_get, disp_met_set, "%llu\n");
 DEFINE_DEBUGFS_ATTRIBUTE(disp_met_debugfs_fops, disp_met_get, disp_met_set,
 			 "%llu\n");
 #endif
-int disp_lfr_dbg_set(void *data, u64 val)
+static int disp_lfr_dbg_set(void *data, u64 val)
 {
 	atomic_set(&lfr_dbg, val);
 	return 0;
@@ -2665,7 +2666,7 @@ DEFINE_DEBUGFS_ATTRIBUTE(disp_lfr_dbg_debugfs_fops, disp_lfr_dbg_get,
 			 disp_lfr_dbg_set, "%llu\n");
 #endif
 
-int disp_lfr_params_set(void *data, u64 val)
+static int disp_lfr_params_set(void *data, u64 val)
 {
 	atomic_set(&lfr_params, val);
 	return 0;

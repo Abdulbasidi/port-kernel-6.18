@@ -83,4 +83,10 @@ unsigned int mtk_dbg_get_lfr_dbg_value(void);
 int mtk_disp_ioctl_debug_log_switch(struct drm_device *dev, void *data,
 	struct drm_file *file_priv);
 
+int mtkfb_set_backlight_level(unsigned int level);
+int mtkfb_set_aod_backlight_level(unsigned int level);
+void mtk_disp_mipi_ccci_callback(unsigned int en, unsigned int usrdata);
+void mtk_disp_osc_ccci_callback(unsigned int en, unsigned int usrdata);
+void display_enter_tui(void);
+void display_exit_tui(void);
 #endif

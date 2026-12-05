@@ -289,7 +289,7 @@ static void mi_disp_esd_err_flag_irq_init(struct mi_esd_ctx *mi_esd_ctx, struct 
 	wake_up_process(mi_esd_ctx->disp_esd_irq_chk_task);
 }
 
-int mi_disp_esd_irq_ctrl(struct mi_esd_ctx *mi_esd_ctx,
+static int mi_disp_esd_irq_ctrl(struct mi_esd_ctx *mi_esd_ctx,
 		bool enable)
 {
 	struct irq_desc *desc;

@@ -120,20 +120,31 @@ struct mtk_dsi {
 	struct mipi_dsi_device *dev_for_PM;
 };
 
-int mtk_dsi_get_virtual_width(struct mtk_dsi *dsi,
-	struct drm_crtc *crtc);
-int mtk_dsi_get_virtual_heigh(struct mtk_dsi *dsi,
-	struct drm_crtc *crtc);
-unsigned int mtk_dsi_default_rate(struct mtk_dsi *dsi);
 struct mtk_panel_ext *mtk_dsi_get_panel_ext(struct mtk_ddp_comp *comp);
-void mtk_dsi_cmdq_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
-				const struct mipi_dsi_msg *msg);
-int mtk_dsi_start_vdo_mode(struct mtk_ddp_comp *comp, void *handle);
 void mtk_disp_mutex_trigger(struct mtk_disp_mutex *mutex, void *handle);
-int mtk_dsi_trigger(struct mtk_ddp_comp *comp, void *handle);
 void mtk_output_bdg_enable(struct mtk_dsi *dsi, int force_lcm_update);
 unsigned int _dsi_get_pcw(unsigned long data_rate,
 	unsigned int pcw_ratio);
 
 #endif
+
+/*
+ * Declared outside of the CONFIG_MTK_MT6382_BDG block so that the
+ * definitions in mtk_dsi.c have a prototype in every configuration.
+ */
+struct cmdq_pkt;
+struct drm_crtc;
+struct mipi_dsi_msg;
+struct mtk_ddp_comp;
+struct mtk_dsi;
+
+int mtk_dsi_get_virtual_width(struct mtk_dsi *dsi, struct drm_crtc *crtc);
+int mtk_dsi_get_virtual_heigh(struct mtk_dsi *dsi, struct drm_crtc *crtc);
+unsigned int mtk_dsi_default_rate(struct mtk_dsi *dsi);
+void mtk_dsi_cmdq_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
+		      const struct mipi_dsi_msg *msg);
+int mtk_dsi_start_vdo_mode(struct mtk_ddp_comp *comp, void *handle);
+int mtk_dsi_trigger(struct mtk_ddp_comp *comp, void *handle);
+int mtk_drm_early_resume(int timeout);
+
 #endif

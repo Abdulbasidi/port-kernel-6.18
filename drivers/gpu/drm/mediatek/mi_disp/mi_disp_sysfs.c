@@ -17,6 +17,7 @@
 #include "mi_dsi_display.h"
 #include "mi_disp_print.h"
 #include "mi_dsi_panel.h"
+#include "mi_disp_sysfs.h"
 //#define to_dsi_bridge(x)     container_of((x), struct dsi_bridge, base)
 
 #define to_disp_display(d) dev_get_drvdata(d)

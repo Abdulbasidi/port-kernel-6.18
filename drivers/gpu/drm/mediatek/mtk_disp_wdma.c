@@ -1155,7 +1155,7 @@ static void mtk_wdma_addon_config(struct mtk_ddp_comp *comp,
 	cfg_info->fmt = comp->fb->format->format;
 }
 
-void mtk_wdma_dump_golden_setting(struct mtk_ddp_comp *comp)
+static void mtk_wdma_dump_golden_setting(struct mtk_ddp_comp *comp)
 {
 	void __iomem *baddr = comp->regs;
 	unsigned int value;

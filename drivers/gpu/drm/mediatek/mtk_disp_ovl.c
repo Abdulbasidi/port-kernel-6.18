@@ -2555,7 +2555,7 @@ static void mtk_ovl_connect(struct mtk_ddp_comp *comp,
 				       DISP_OVL_BGCLR_IN_SEL, 0);
 }
 
-void mtk_ovl_cal_golden_setting(struct mtk_ddp_config *cfg, unsigned int *gs)
+static void mtk_ovl_cal_golden_setting(struct mtk_ddp_config *cfg, unsigned int *gs)
 {
 	bool is_dc = cfg->p_golden_setting_context->is_dc;
 
@@ -3035,7 +3035,7 @@ static int mtk_ovl_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	return ret;
 }
 
-void mtk_ovl_dump_golden_setting(struct mtk_ddp_comp *comp)
+static void mtk_ovl_dump_golden_setting(struct mtk_ddp_comp *comp)
 {
 	void __iomem *baddr = comp->regs;
 	unsigned long rg0 = 0, rg1 = 0, rg2 = 0, rg3 = 0, rg4 = 0;

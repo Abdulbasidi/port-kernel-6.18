@@ -21,6 +21,7 @@
 
 #include "mi_dsi_panel.h"
 #include "mi_disp_print.h"
+#include "mi_dsi_display.h"
 //static atomic64_t g_param = ATOMIC64_INIT(0);
 
 int mi_dsi_display_set_disp_param(void *display,

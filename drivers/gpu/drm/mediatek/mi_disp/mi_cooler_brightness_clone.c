@@ -15,6 +15,7 @@
 #include <linux/kobject.h>
 #include <linux/thermal.h>
 
+#include "mi_cooler_brightness_clone.h"
 #include "mi_disp_feature.h"
 #include "mi_dsi_display.h"
 #include "mi_dsi_panel.h"

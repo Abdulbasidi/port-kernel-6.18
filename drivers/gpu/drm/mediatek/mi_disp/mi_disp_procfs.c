@@ -16,6 +16,7 @@
 #include "mi_disp_feature.h"
 #include "mi_dsi_panel.h"
 #include "mi_dsi_display.h"
+#include "mi_disp_procfs.h"
 
 #define DSI_RW_PRIM_PROC_NAME "dsi_rw_prim"
 #define DSI_RW_SEC_PROC_NAME  "dsi_rw_sec"

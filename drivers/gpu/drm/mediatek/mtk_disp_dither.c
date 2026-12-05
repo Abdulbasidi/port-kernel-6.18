@@ -310,7 +310,7 @@ static void mtk_dither_unprepare(struct mtk_ddp_comp *comp)
  * }
  */
 
-void mtk_dither_select(struct mtk_ddp_comp *comp,
+static void mtk_dither_select(struct mtk_ddp_comp *comp,
 				       struct cmdq_pkt *handle,
 				       unsigned int bpc)
 {
@@ -353,7 +353,7 @@ void mtk_dither_select(struct mtk_ddp_comp *comp,
 	writel(enable << 1 | (~enable), comp->regs + DISP_REG_DITHER_CFG);
 }
 
-void mtk_dither_set_param(struct mtk_ddp_comp *comp,
+static void mtk_dither_set_param(struct mtk_ddp_comp *comp,
 			struct cmdq_pkt *handle,
 			bool relay, uint32_t mode)
 {

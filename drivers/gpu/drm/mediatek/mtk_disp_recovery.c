@@ -48,7 +48,7 @@
 #endif
 
 /* pinctrl implementation */
-long _set_state(struct drm_crtc *crtc, const char *name)
+static long _set_state(struct drm_crtc *crtc, const char *name)
 {
 #ifndef CONFIG_FPGA_EARLY_PORTING
 	struct mtk_drm_private *priv = crtc->dev->dev_private;
@@ -177,7 +177,7 @@ static void esd_cmdq_timeout_cb(struct cmdq_cb_data data)
 #endif
 }
 
-int _mtk_esd_check_read(struct drm_crtc *crtc)
+static int _mtk_esd_check_read(struct drm_crtc *crtc)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	struct mtk_ddp_comp *output_comp;

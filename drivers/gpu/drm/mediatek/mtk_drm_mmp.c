@@ -16,7 +16,7 @@ static struct DRM_MMP_Events g_DRM_MMP_Events;
 static struct CRTC_MMP_Events g_CRTC_MMP_Events[MMP_CRTC_NUM];
 
 /* need to update if add new mmp_event in DRM_MMP_Events */
-void init_drm_mmp_event(void)
+static void init_drm_mmp_event(void)
 {
 	int i;
 
@@ -107,7 +107,7 @@ void init_drm_mmp_event(void)
 }
 
 /* need to update if add new mmp_event in CRTC_MMP_Events */
-void init_crtc_mmp_event(void)
+static void init_crtc_mmp_event(void)
 {
 	int i = 0;
 	int r = 0;
@@ -279,7 +279,7 @@ struct CRTC_MMP_Events *get_crtc_mmp_events(unsigned long id)
 
 #define DISP_PAGE_MASK 0xfffL
 
-int crtc_mva_map_kernel(unsigned int mva, unsigned int size,
+static int crtc_mva_map_kernel(unsigned int mva, unsigned int size,
 			unsigned long *map_va, unsigned int *map_size)
 {
 #ifdef CONFIG_MTK_IOMMU_V2
@@ -295,7 +295,7 @@ int crtc_mva_map_kernel(unsigned int mva, unsigned int size,
 	return 0;
 }
 
-int crtc_mva_unmap_kernel(unsigned int mva, unsigned int size,
+static int crtc_mva_unmap_kernel(unsigned int mva, unsigned int size,
 			  unsigned long map_va)
 {
 #ifdef CONFIG_MTK_IOMMU_V2

@@ -66,6 +66,7 @@
 #include "mtk_drm_fbdev.h"
 #include "mtk_fbconfig_kdebug.h"
 /* ********* end Panel Master *********** */
+#include "mtk_dsi.h"
 
 #include <asm/arch_timer.h>
 /* ********** bridge ic ***************** */
@@ -3736,7 +3737,7 @@ int mtk_dsi_trigger(struct mtk_ddp_comp *comp, void *handle)
 	return 0;
 }
 
-int mtk_dsi_read_gce(struct mtk_ddp_comp *comp, void *handle,
+static int mtk_dsi_read_gce(struct mtk_ddp_comp *comp, void *handle,
 			struct DSI_T0_INS *t0, int i, uintptr_t slot)
 {
 	struct mtk_dsi *dsi = container_of(comp, struct mtk_dsi, ddp_comp);
@@ -3785,7 +3786,7 @@ int mtk_dsi_read_gce(struct mtk_ddp_comp *comp, void *handle,
 	return 0;
 }
 
-int mtk_dsi_esd_read(struct mtk_ddp_comp *comp, void *handle, uintptr_t slot)
+static int mtk_dsi_esd_read(struct mtk_ddp_comp *comp, void *handle, uintptr_t slot)
 {
 	int i;
 	struct mtk_dsi *dsi = container_of(comp, struct mtk_dsi, ddp_comp);
@@ -3832,7 +3833,7 @@ int mtk_dsi_esd_read(struct mtk_ddp_comp *comp, void *handle, uintptr_t slot)
 	return 0;
 }
 
-int mtk_dsi_esd_cmp(struct mtk_ddp_comp *comp, void *handle, void *slot)
+static int mtk_dsi_esd_cmp(struct mtk_ddp_comp *comp, void *handle, void *slot)
 {
 	int i, j, ret = 0;
 	u32 tmp[RT_MAX_NUM];
@@ -3988,7 +3989,7 @@ int mtk_dsi_dump(struct mtk_ddp_comp *comp)
 	return 0;
 }
 
-unsigned int mtk_dsi_fps_change_index(struct mtk_dsi *dsi,
+static unsigned int mtk_dsi_fps_change_index(struct mtk_dsi *dsi,
 	struct mtk_drm_crtc *mtk_crtc, struct drm_crtc_state *old_state)
 {
 	struct mtk_panel_ext *panel_ext = mtk_crtc->panel_ext;
@@ -4299,7 +4300,7 @@ static const char *mtk_dsi_get_porch_str(enum dsi_porch_type type)
 	return mtk_dsi_porch_str[type];
 }
 
-int mtk_dsi_porch_setting(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
+static int mtk_dsi_porch_setting(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 			  enum dsi_porch_type type, unsigned int value)
 {
 	int ret = 0;
@@ -4973,7 +4974,7 @@ static void mtk_dsi_cmdq_grp_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 			CMDQ_SIZE);
 }
 
-void mipi_dsi_dcs_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
+static void mipi_dsi_dcs_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 				  const void *data, size_t len)
 {
 	struct mipi_dsi_msg msg = {
@@ -5049,7 +5050,7 @@ void mipi_dsi_dcs_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 	}
 }
 
-void mipi_dsi_dcs_write_gce_dyn(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
+static void mipi_dsi_dcs_write_gce_dyn(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 				  const void *data, size_t len)
 {
 	struct mipi_dsi_msg msg = {
@@ -5168,7 +5169,7 @@ void mipi_dsi_dcs_write_gce2(struct mtk_dsi *dsi, struct cmdq_pkt *dummy,
 	cmdq_pkt_destroy(handle);
 }
 
-void mipi_dsi_dcs_grp_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
+static void mipi_dsi_dcs_grp_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 				struct mtk_panel_para_table *para_table,
 				unsigned int para_size)
 {
@@ -5269,7 +5270,7 @@ static void _mtk_mipi_dsi_write_gce(struct mtk_dsi *dsi,
 	DDPMSG("%s -\n", __func__);
 }
 
-int mtk_mipi_dsi_write_gce(struct mtk_dsi *dsi,
+static int mtk_mipi_dsi_write_gce(struct mtk_dsi *dsi,
 			struct cmdq_pkt *handle,
 			struct mtk_drm_crtc *mtk_crtc,
 			struct mtk_ddic_dsi_msg *cmd_msg)
@@ -5538,7 +5539,7 @@ static void ddic_read_timeout_cb(struct cmdq_cb_data data)
 #endif
 }
 
-int mtk_mipi_dsi_read_gce(struct mtk_dsi *dsi,
+static int mtk_mipi_dsi_read_gce(struct mtk_dsi *dsi,
 			struct cmdq_pkt *handle,
 			struct mtk_drm_crtc *mtk_crtc,
 			struct mtk_ddic_dsi_msg *cmd_msg)
@@ -5984,7 +5985,7 @@ static const struct mipi_dsi_host_ops mtk_dsi_ops = {
 	.transfer = mtk_dsi_host_transfer,
 };
 
-void mtk_dsi_send_switch_cmd(struct mtk_dsi *dsi,
+static void mtk_dsi_send_switch_cmd(struct mtk_dsi *dsi,
 			struct cmdq_pkt *handle,
 			struct mtk_drm_crtc *mtk_crtc, unsigned int cur_mode, unsigned int dst_mode)
 {
@@ -6039,7 +6040,7 @@ void mtk_dsi_send_switch_cmd(struct mtk_dsi *dsi,
 	last_fps = dst_mode;
 }
 
-unsigned int mtk_dsi_get_dsc_compress_rate(struct mtk_dsi *dsi)
+static unsigned int mtk_dsi_get_dsc_compress_rate(struct mtk_dsi *dsi)
 {
 	unsigned int compress_rate, bpp, bpc;
 	struct mtk_panel_ext *ext = dsi->ext;
@@ -6067,7 +6068,7 @@ unsigned int mtk_dsi_get_dsc_compress_rate(struct mtk_dsi *dsi)
  * CPHY     | data_rate x (16/7) x lane_num x compress_ratio / bpp
  * DPHY     | data_rate x lane_num x compress_ratio / bpp
  ******************************************************************************/
-void mtk_dsi_set_mmclk_by_datarate(struct mtk_dsi *dsi,
+static void mtk_dsi_set_mmclk_by_datarate(struct mtk_dsi *dsi,
 	struct mtk_drm_crtc *mtk_crtc, unsigned int en)
 {
 	struct mtk_panel_ext *ext = dsi->ext;
@@ -6162,7 +6163,7 @@ void mtk_dsi_set_mmclk_by_datarate(struct mtk_dsi *dsi,
  * CMD MODE | CPHY     | (16/7) x data_rate x lane_num x compress_ratio/ bpp x4
  * CMD MODE | DPHY     | data_rate x lane_num x compress_ratio / bpp x 4
  ******************************************************************************/
-unsigned long long mtk_dsi_get_frame_hrt_bw_base_by_datarate(
+static unsigned long long mtk_dsi_get_frame_hrt_bw_base_by_datarate(
 		struct mtk_drm_crtc *mtk_crtc,
 		struct mtk_dsi *dsi)
 {
@@ -7616,7 +7617,7 @@ u32 fbconfig_mtk_dsi_get_lanes_num(struct mtk_ddp_comp *comp)
 	return dsi->lanes;
 
 }
-int pm_mtk_dsi_get_mode_type(struct mtk_dsi *dsi)
+static int pm_mtk_dsi_get_mode_type(struct mtk_dsi *dsi)
 {
 	u32 vid_mode = CMD_MODE;
 
@@ -7650,7 +7651,7 @@ int fbconfig_mtk_dsi_get_bpp(struct mtk_ddp_comp *comp)
 	return bpp;
 }
 
-u32 PanelMaster_get_dsi_timing(struct mtk_dsi *dsi, enum MIPI_SETTING_TYPE type)
+static u32 PanelMaster_get_dsi_timing(struct mtk_dsi *dsi, enum MIPI_SETTING_TYPE type)
 {
 	u32 dsi_val = 0;
 	u32 vid_mode;
@@ -7828,7 +7829,7 @@ u32 PanelMaster_get_dsi_timing(struct mtk_dsi *dsi, enum MIPI_SETTING_TYPE type)
 }
 
 
-u32 DSI_ssc_enable(struct mtk_dsi *dsi, u32 en)
+static u32 DSI_ssc_enable(struct mtk_dsi *dsi, u32 en)
 {
 	u32 disable = en ? 0 : 1;
 
@@ -7836,7 +7837,7 @@ u32 DSI_ssc_enable(struct mtk_dsi *dsi, u32 en)
 
 	return 0;
 }
-int PanelMaster_DSI_set_timing(struct mtk_dsi *dsi, struct MIPI_TIMING timing)
+static int PanelMaster_DSI_set_timing(struct mtk_dsi *dsi, struct MIPI_TIMING timing)
 {
 	u32 value;
 	int ret = 0;
@@ -8060,7 +8061,7 @@ static int dsi_dcs_read(struct mtk_dsi *dsi,
 	return ret;
 }
 
-int fbconfig_get_esd_check(struct mtk_dsi *dsi, uint32_t cmd,
+static int fbconfig_get_esd_check(struct mtk_dsi *dsi, uint32_t cmd,
 						uint8_t *buffer, uint32_t num)
 {
 	int array[4];
@@ -8186,7 +8187,7 @@ done:
 }
 
 
-void Panel_Master_primary_display_config_dsi(struct mtk_dsi *dsi,
+static void Panel_Master_primary_display_config_dsi(struct mtk_dsi *dsi,
 	const char *name, uint32_t config_value)
 {
 	unsigned long mipi_tx_rate;
@@ -8219,7 +8220,7 @@ void Panel_Master_primary_display_config_dsi(struct mtk_dsi *dsi,
 
 }
 
-u32 PanelMaster_get_CC(struct mtk_dsi *dsi)
+static u32 PanelMaster_get_CC(struct mtk_dsi *dsi)
 {
 
 	u32 tmp_reg;
@@ -8231,7 +8232,7 @@ u32 PanelMaster_get_CC(struct mtk_dsi *dsi)
 }
 
 
-void PanelMaster_set_CC(struct mtk_dsi *dsi, u32 enable)
+static void PanelMaster_set_CC(struct mtk_dsi *dsi, u32 enable)
 {
 	u32 tmp_reg;
 
@@ -8242,7 +8243,7 @@ void PanelMaster_set_CC(struct mtk_dsi *dsi, u32 enable)
 	writel(tmp_reg, dsi->regs + DSI_TXRX_CTRL);
 }
 
-struct mtk_dsi *pm_get_mtk_dsi(struct drm_crtc *crtc)
+static struct mtk_dsi *pm_get_mtk_dsi(struct drm_crtc *crtc)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	struct mtk_ddp_comp *output_comp = NULL;
