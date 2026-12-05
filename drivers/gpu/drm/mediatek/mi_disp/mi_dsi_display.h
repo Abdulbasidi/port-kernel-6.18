@@ -55,7 +55,7 @@ int mi_dsi_display_set_brightness(void *display, int doze_brightness);
 int mi_dsi_display_get_brightness(void *display,
 			u32 *brightness);
 
-int mi_dsi_display_write_mipi_reg(void *display, char *buf);
+ssize_t mi_dsi_display_write_mipi_reg(void *display, char *buf);
 
 ssize_t mi_dsi_display_enable_gir(void *display, char *buf);
 

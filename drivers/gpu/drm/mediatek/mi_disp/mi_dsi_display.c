@@ -91,12 +91,12 @@ ssize_t mi_dsi_display_read_mipi_reg(void *display, char *buf)
 	return mi_dsi_panel_read_mipi_reg(buf);
 }
 
-int mi_dsi_display_write_dsi_cmd(struct dsi_cmd_rw_ctl *ctl)
+int mi_dsi_display_write_dsi_cmd(void *display, struct dsi_cmd_rw_ctl *ctl)
 {
 	return mi_dsi_panel_write_dsi_cmd(ctl);
 }
 
-int mi_dsi_display_read_dsi_cmd(struct dsi_cmd_rw_ctl *ctl)
+int mi_dsi_display_read_dsi_cmd(void *display, struct dsi_cmd_rw_ctl *ctl)
 {
 	return 0;
 }

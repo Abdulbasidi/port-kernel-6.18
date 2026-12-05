@@ -222,7 +222,7 @@ ssize_t dsi_panel_write_mipi_reg(char *buf, size_t count)
 				}
 			}
 
-			mtk_ddic_dsi_send_cmd(cmd_msg, true, false);
+			mtk_ddic_dsi_send_cmd(cmd_msg, true);
 		}
 	}
 
@@ -554,7 +554,7 @@ ssize_t mi_dsi_panel_write_mipi_reg(char *buf)
 			}
 			if (cmds[i].last_command) {
 				cmd_msg->tx_cmd_num = j + 1;
-				mtk_ddic_dsi_send_cmd(cmd_msg, true, false);
+				mtk_ddic_dsi_send_cmd(cmd_msg, true);
 				j = 0;
 			} else
 				j++;
@@ -814,7 +814,7 @@ int mi_dsi_panel_write_dsi_cmd(struct dsi_cmd_rw_ctl *ctl)
 		cmd_msg->tx_buf[j] = cmds[i].msg.tx_buf;
 		if (cmds[i].last_command) {
 			cmd_msg->tx_cmd_num = j + 1;
-			mtk_ddic_dsi_send_cmd(cmd_msg, true, false);
+			mtk_ddic_dsi_send_cmd(cmd_msg, true);
 			j = 0;
 		} else
 			j++;
@@ -895,7 +895,7 @@ int get_lockdown_info_for_nvt(unsigned char* p_lockdown_info) {
 	cmd_msg->tx_buf[0] = select_page_cmd;
 	cmd_msg->tx_len[0] = 2;
 
-	ret = mtk_ddic_dsi_send_cmd(cmd_msg, true, false);
+	ret = mtk_ddic_dsi_send_cmd(cmd_msg, true);
 	if (ret != 0) {
 		pr_err("%s error\n", __func__);
 		goto DONE2;
