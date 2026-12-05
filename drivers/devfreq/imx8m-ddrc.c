@@ -3,6 +3,7 @@
  * Copyright 2019 NXP
  */
 
+#include <linux/of.h>
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
 #include <linux/device.h>

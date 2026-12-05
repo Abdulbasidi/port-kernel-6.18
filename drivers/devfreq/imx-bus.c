@@ -3,6 +3,7 @@
  * Copyright 2019 NXP
  */
 
+#include <linux/of_device.h>
 #include <linux/clk.h>
 #include <linux/devfreq.h>
 #include <linux/device.h>

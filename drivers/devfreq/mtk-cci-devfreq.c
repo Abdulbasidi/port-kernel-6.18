@@ -3,6 +3,7 @@
  * Copyright (C) 2022 MediaTek Inc.
  */
 
+#include <linux/of_device.h>
 #include <linux/clk.h>
 #include <linux/devfreq.h>
 #include <linux/minmax.h>
