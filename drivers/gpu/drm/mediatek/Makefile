@@ -1,4 +1,5 @@
 subdir-ccflags-y += -Werror
+subdir-ccflags-y += -include linux/mtk_compat.h
 MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
 ccflags-y += -I$(srctree)/drivers/gpu/drm \
 	     -I$(srctree)/drivers/gpu/drm/mediatek \
