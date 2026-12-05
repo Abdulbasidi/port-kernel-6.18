@@ -7,6 +7,7 @@
  *              Bhavin Sharma <bhavin.sharma@siliconsignals.io>
  */
 
+#include <linux/of.h>
 #include <linux/crc8.h>
 #include <linux/devm-helpers.h>
 #include <linux/i2c.h>

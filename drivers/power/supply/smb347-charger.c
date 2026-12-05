@@ -8,6 +8,7 @@
  *          Mika Westerberg <mika.westerberg@linux.intel.com>
  */
 
+#include <linux/of.h>
 #include <linux/delay.h>
 #include <linux/err.h>
 #include <linux/kernel.h>

@@ -8,6 +8,7 @@
  * Author: Auryn Verwegen
  * Author: Mike Looijmans
  */
+#include <linux/of_device.h>
 #include <linux/devm-helpers.h>
 #include <linux/kernel.h>
 #include <linux/module.h>

@@ -22,6 +22,7 @@
 #include "simulator_kernel.h"
 #include "mtk_battery_property.h"
 #endif
+#include <linux/alarmtimer.h>
 #include <mtk_gauge_time_service.h>
 #include "mtk_battery_internal.h"
 

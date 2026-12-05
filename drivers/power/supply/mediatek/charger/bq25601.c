@@ -3,6 +3,7 @@
  * Copyright (c) 2021 MediaTek Inc.
 */
 
+#include <linux/of.h>
 #include <linux/types.h>
 #include <linux/init.h>		/* For init/exit macros */
 #include <linux/module.h>	/* For MODULE_ marcros  */

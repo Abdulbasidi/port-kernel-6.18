@@ -23,6 +23,7 @@
  * Oscar Liu
  *
  ****************************************************************************/
+#include <linux/of.h>
 #include <linux/cdev.h>
 #include <linux/delay.h>
 #include <linux/device.h>

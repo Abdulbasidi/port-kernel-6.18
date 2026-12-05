@@ -3,6 +3,7 @@
  * Copyright (c) 2016-2019 The Linux Foundation. All rights reserved.
  * Copyright (c) 2023, Linaro Limited
  */
+#include <linux/of.h>
 #include <linux/delay.h>
 #include <linux/i2c.h>
 #include <linux/power_supply.h>

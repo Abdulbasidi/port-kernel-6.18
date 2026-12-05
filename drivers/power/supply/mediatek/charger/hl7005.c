@@ -3,6 +3,7 @@
  * Copyright (c) 2021 MediaTek Inc.
 */
 
+#include <linux/of.h>
 #include <linux/alarmtimer.h>
 #include <linux/init.h>
 #include <linux/module.h>

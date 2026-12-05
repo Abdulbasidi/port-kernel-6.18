@@ -2,6 +2,7 @@
 // BQ25980 Battery Charger Driver
 // Copyright (C) 2020 Texas Instruments Incorporated - http://www.ti.com/
 
+#include <linux/of.h>
 #include <linux/err.h>
 #include <linux/i2c.h>
 #include <linux/init.h>

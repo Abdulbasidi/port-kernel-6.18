@@ -3,6 +3,7 @@
  * Copyright (c) 2021 MediaTek Inc.
 */
 
+#include <linux/of.h>
 #include <linux/device.h>
 #include <linux/fs.h>
 #include <linux/init.h> /* For init/exit macros */

@@ -7,6 +7,7 @@
  * Copyright (C) 2024 Liebherr-Electronics and Drives GmbH
  */
 
+#include <linux/of.h>
 #include <linux/bitfield.h>
 #include <linux/i2c.h>
 #include <linux/module.h>

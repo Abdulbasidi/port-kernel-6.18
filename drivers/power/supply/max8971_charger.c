@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <linux/of.h>
 #include <linux/devm-helpers.h>
 #include <linux/delay.h>
 #include <linux/device.h>

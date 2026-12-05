@@ -13,6 +13,7 @@
  * GNU General Public License for more details.
  */
 
+#include <linux/of.h>
 #include <linux/delay.h>
 #include <linux/err.h>
 #include <linux/gpio/consumer.h>

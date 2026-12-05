@@ -7,6 +7,7 @@
  * Battery charger driver for MAXIM 77705 charger/power-supply.
  */
 
+#include <linux/of.h>
 #include <linux/devm-helpers.h>
 #include <linux/i2c.h>
 #include <linux/interrupt.h>

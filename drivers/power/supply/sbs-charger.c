@@ -8,6 +8,7 @@
  * Implemetation based on sbs-battery.c
  */
 
+#include <linux/of.h>
 #include <linux/init.h>
 #include <linux/module.h>
 #include <linux/kernel.h>

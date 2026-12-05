@@ -3,6 +3,7 @@
  * Copyright (c) 2023, Nikita Travkin <nikita@trvn.ru>
  */
 
+#include <linux/of.h>
 #include <linux/errno.h>
 #include <linux/module.h>
 #include <linux/platform_device.h>

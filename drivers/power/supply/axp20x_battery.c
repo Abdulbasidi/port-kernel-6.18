@@ -17,6 +17,7 @@
  * GNU General Public License for more details.
  */
 
+#include <linux/of_device.h>
 #include <linux/bitfield.h>
 #include <linux/err.h>
 #include <linux/interrupt.h>

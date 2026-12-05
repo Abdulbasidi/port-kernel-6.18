@@ -7,6 +7,7 @@
  * Author: Saravanan Sekar <sravanhome@gmail.com>
  */
 
+#include <linux/of.h>
 #include <linux/bits.h>
 #include <linux/iio/consumer.h>
 #include <linux/iio/types.h>

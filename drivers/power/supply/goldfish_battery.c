@@ -8,6 +8,7 @@
  * Author: Mike Lockwood <lockwood@android.com>
  */
 
+#include <linux/of.h>
 #include <linux/module.h>
 #include <linux/err.h>
 #include <linux/platform_device.h>
