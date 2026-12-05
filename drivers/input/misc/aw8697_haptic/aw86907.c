@@ -1311,11 +1311,8 @@ static void aw86907_haptic_misc_para_init(struct aw86907 *aw86907)
 	aw86907->f0_cali_status = true;
 	aw86907->rtp_routine_on = 0;
 	aw86907->rtp_num_max = awinic_rtp_name_len;
-	hrtimer_init(&aw86907->stop_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	aw86907->stop_timer.function = qti_hap_stop_timer;
-	hrtimer_init(&aw86907->hap_disable_timer, CLOCK_MONOTONIC,
-		     HRTIMER_MODE_REL);
-	aw86907->hap_disable_timer.function = qti_hap_disable_timer;
+	hrtimer_setup(&aw86907->stop_timer, qti_hap_stop_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+	hrtimer_setup(&aw86907->hap_disable_timer, qti_hap_disable_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	/* GAIN_BYPASS config */
 	aw86907_i2c_write_bits(aw86907, AW86907_REG_SYSCTRL7,
@@ -2379,9 +2376,7 @@ int aw86907_haptic_init(struct aw86907 *aw86907)
 	/* haptic audio */
 	aw86907->haptic_audio.delay_val = 1;
 	aw86907->haptic_audio.timer_val = 21318;
-	hrtimer_init(&aw86907->haptic_audio.timer, CLOCK_MONOTONIC,
-		     HRTIMER_MODE_REL);
-	aw86907->haptic_audio.timer.function = aw86907_haptic_audio_timer_func;
+	hrtimer_setup(&aw86907->haptic_audio.timer, aw86907_haptic_audio_timer_func, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	INIT_WORK(&aw86907->haptic_audio.work,
 		  aw86907_haptic_audio_work_routine);
 	mutex_init(&aw86907->haptic_audio.lock);
@@ -3987,8 +3982,7 @@ int aw86907_vibrator_init(struct aw86907 *aw86907)
 		return ret;
 	}
 
-	hrtimer_init(&aw86907->timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	aw86907->timer.function = aw86907_vibrator_timer_func;
+	hrtimer_setup(&aw86907->timer, aw86907_vibrator_timer_func, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	INIT_WORK(&aw86907->vibrator_work, aw86907_vibrator_work_routine);
 	INIT_WORK(&aw86907->rtp_work, aw86907_rtp_work_routine);
 	mutex_init(&aw86907->lock);

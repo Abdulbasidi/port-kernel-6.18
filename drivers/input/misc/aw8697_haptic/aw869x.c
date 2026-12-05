@@ -4489,8 +4489,7 @@ int aw869x_vibrator_init(struct aw869x *aw869x)
 		return ret;
 	}
 	g_aw869x = aw869x;
-	hrtimer_init(&aw869x->timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	aw869x->timer.function = aw869x_vibrator_timer_func;
+	hrtimer_setup(&aw869x->timer, aw869x_vibrator_timer_func, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	INIT_WORK(&aw869x->vibrator_work, aw869x_vibrator_work_routine);
 	INIT_WORK(&aw869x->rtp_work, aw869x_rtp_work_routine);
 
@@ -4524,18 +4523,13 @@ int aw869x_haptic_init(struct aw869x *aw869x, unsigned char chip_name)
 	aw869x->haptic_audio.timer_val = 21318;
 	aw869x->f0_cali_status = true;
 
-	hrtimer_init(&aw869x->haptic_audio.timer, CLOCK_MONOTONIC,
-		     HRTIMER_MODE_REL);
-	aw869x->haptic_audio.timer.function = aw869x_haptic_audio_timer_func;
+	hrtimer_setup(&aw869x->haptic_audio.timer, aw869x_haptic_audio_timer_func, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	INIT_WORK(&aw869x->haptic_audio.work, aw869x_haptic_audio_work_routine);
 
 	mutex_init(&aw869x->haptic_audio.lock);
 
-	hrtimer_init(&aw869x->stop_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	aw869x->stop_timer.function = qti_hap_stop_timer;
-	hrtimer_init(&aw869x->hap_disable_timer, CLOCK_MONOTONIC,
-		     HRTIMER_MODE_REL);
-	aw869x->hap_disable_timer.function = qti_hap_disable_timer;
+	hrtimer_setup(&aw869x->stop_timer, qti_hap_stop_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+	hrtimer_setup(&aw869x->hap_disable_timer, qti_hap_disable_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	/* haptic init */
 	mutex_lock(&aw869x->lock);
