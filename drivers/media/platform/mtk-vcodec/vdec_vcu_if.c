@@ -4,6 +4,8 @@
  */
 
 #include <linux/fdtable.h>
+#include <linux/file.h>
+#include <linux/sched/task.h>
 #include <linux/interrupt.h>
 #include <linux/uaccess.h>
 #include <linux/wait.h>
@@ -67,6 +69,43 @@ static void handle_query_cap_ack_msg(struct vdec_vcu_ipi_query_cap_ack *msg)
 	mtk_vcodec_debug(vcu, "- vcu_inst_addr = 0x%x", vcu->inst_addr);
 }
 
+#ifndef VIDEO_USE_IOVA
+/*
+ * get_files_struct(), __alloc_fd(), __fd_install() and __close_fd() were
+ * removed from the VFS (6.15 and earlier); the fd table helpers only work on
+ * current->files now. get_mapped_fd() and close_mapped_fd() have to install
+ * and close descriptors in the fd table of the vpud daemon, so take a
+ * reference on its files_struct like get_files_struct() did, and run the
+ * helpers with that table installed as current->files for the duration of the
+ * call, which is what __alloc_fd(f, ...), __fd_install(f, ...) and
+ * __close_fd(f, ...) operated on.
+ */
+static struct files_struct *vcu_get_files_struct(struct task_struct *task)
+{
+	struct files_struct *files;
+
+	task_lock(task);
+	files = task->files;
+	if (files)
+		atomic_inc(&files->count);
+	task_unlock(task);
+
+	return files;
+}
+
+static struct files_struct *vcu_use_files(struct files_struct *files)
+{
+	struct files_struct *old;
+
+	task_lock(current);
+	old = current->files;
+	current->files = files;
+	task_unlock(current);
+
+	return old;
+}
+#endif
+
 inline int get_mapped_fd(struct dma_buf *dmabuf)
 {
 	int target_fd = 0;
@@ -75,6 +114,7 @@ inline int get_mapped_fd(struct dma_buf *dmabuf)
 	unsigned long irqs;
 	struct task_struct *task = NULL;
 	struct files_struct *f = NULL;
+	struct files_struct *old_files;
 	unsigned long flags = 0;
 
 	if (dmabuf == NULL || dmabuf->file == NULL)
@@ -111,21 +151,24 @@ inline int get_mapped_fd(struct dma_buf *dmabuf)
 	rlim_cur = task_rlimit(task, RLIMIT_NOFILE);
 	unlock_task_sighand(task, &irqs);
 
-	f = get_files_struct(task);
+	f = vcu_get_files_struct(task);
 	if (!f) {
 		vcu_put_file_lock();
 		return -EMFILE;
 	}
 
-	target_fd = __alloc_fd(f, 0, rlim_cur, O_CLOEXEC);
+	old_files = vcu_use_files(f);
+	target_fd = __get_unused_fd_flags(O_CLOEXEC, rlim_cur);
 	if (target_fd < 0) {
+		vcu_use_files(old_files);
 		put_files_struct(f);
 		vcu_put_file_lock();
 		return -EMFILE;
 	}
 
 	get_file(dmabuf->file);
-	__fd_install(f, target_fd, dmabuf->file);
+	fd_install(target_fd, dmabuf->file);
+	vcu_use_files(old_files);
 
 	put_files_struct(f);
 	vcu_put_file_lock();
@@ -140,6 +183,8 @@ inline void close_mapped_fd(unsigned int target_fd)
 #ifndef VIDEO_USE_IOVA
 	struct task_struct *task = NULL;
 	struct files_struct *f = NULL;
+	struct files_struct *old_files;
+	struct file *file;
 	unsigned long flags = 0;
 
 	vcu_get_file_lock();
@@ -163,13 +208,17 @@ inline void close_mapped_fd(unsigned int target_fd)
 	}
 	vcu_put_sig_lock(flags);
 
-	f = get_files_struct(task);
+	f = vcu_get_files_struct(task);
 	if (!f) {
 		vcu_put_file_lock();
 		return;
 	}
 
-	__close_fd(f, target_fd);
+	old_files = vcu_use_files(f);
+	file = file_close_fd(target_fd);
+	vcu_use_files(old_files);
+	if (file)
+		filp_close(file, f);
 
 	put_files_struct(f);
 	vcu_put_file_lock();
