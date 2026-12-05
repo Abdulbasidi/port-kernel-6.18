@@ -15,8 +15,8 @@
 #include "mt6853-afe-clk.h"
 #include "mt6853-afe-gpio.h"
 #include "../../codecs/mt6359.h"
-#include "../common/mtk-sp-spk-amp.h"
-#include "../common/mtk-afe-platform-driver.h"
+#include "../common_vendor/mtk-sp-spk-amp.h"
+#include "../common_vendor/mtk-afe-platform-driver.h"
 
 #ifdef CONFIG_SND_SOC_AW87339
 #include "aw87339.h"

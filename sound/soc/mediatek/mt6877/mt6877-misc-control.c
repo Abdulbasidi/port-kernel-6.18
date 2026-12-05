@@ -12,8 +12,8 @@
 #include <linux/regmap.h>
 #include <sound/soc.h>
 
-#include "../common/mtk-afe-fe-dai.h"
-#include "../common/mtk-afe-platform-driver.h"
+#include "../common_vendor/mtk-afe-fe-dai.h"
+#include "../common_vendor/mtk-afe-platform-driver.h"
 #include "../scp_vow/mtk-scp-vow-common.h"
 
 #include "mt6877-afe-common.h"

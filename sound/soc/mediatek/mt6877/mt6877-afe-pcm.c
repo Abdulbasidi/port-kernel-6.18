@@ -21,14 +21,14 @@
 #include "mtk_mcdi_governor_hint.h"
 #endif
 
-#include "../common/mtk-afe-debug.h"
-#include "../common/mtk-afe-platform-driver.h"
-#include "../common/mtk-afe-fe-dai.h"
-#include "../common/mtk-sp-pcm-ops.h"
-#include "../common/mtk-sram-manager.h"
+#include "../common_vendor/mtk-afe-debug.h"
+#include "../common_vendor/mtk-afe-platform-driver.h"
+#include "../common_vendor/mtk-afe-fe-dai.h"
+#include "../common_vendor/mtk-sp-pcm-ops.h"
+#include "../common_vendor/mtk-sram-manager.h"
 
 #if defined(CONFIG_MTK_ION)
-#include "../common/mtk-mmap-ion.h"
+#include "../common_vendor/mtk-mmap-ion.h"
 #endif
 
 #include "mt6877-afe-common.h"

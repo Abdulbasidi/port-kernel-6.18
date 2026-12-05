@@ -12,7 +12,7 @@
 #include <sound/pcm_params.h>
 #include <linux/module.h>
 #include <mt-plat/aee.h>
-#include "../../common/mtk-base-afe.h"
+#include "../../common_vendor/mtk-base-afe.h"
 
 
 #ifdef scp_ultra_debug

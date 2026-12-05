@@ -9,8 +9,8 @@
 #include "mt6877-afe-common.h"
 #include <linux/pm_runtime.h>
 
-#include "../common/mtk-sp-afe-external.h"
-#include "../common/mtk-sram-manager.h"
+#include "../common_vendor/mtk-sp-afe-external.h"
+#include "../common_vendor/mtk-sram-manager.h"
 
 /* don't use this directly if not necessary */
 static struct mtk_base_afe *local_afe;

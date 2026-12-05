@@ -9,7 +9,7 @@ endif
 
 # include path
 ifeq ($(CONFIG_MTK_ULTRASND_PROXIMITY),y)
-subdir-ccflags-y += -I$(srctree)/sound/soc/mediatek/common
+subdir-ccflags-y += -I$(srctree)/sound/soc/mediatek/common_vendor
 subdir-ccflags-y += -I$(srctree)/sound/soc/mediatek/utility
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/scp/include
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/scp/cm4

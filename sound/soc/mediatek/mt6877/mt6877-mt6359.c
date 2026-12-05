@@ -15,13 +15,13 @@
 #include <sound/pcm_params.h>
 #include <sound/soc.h>
 
-#include "../common/mtk-afe-platform-driver.h"
+#include "../common_vendor/mtk-afe-platform-driver.h"
 #include "mt6877-afe-common.h"
 #include "mt6877-afe-clk.h"
 #include "mt6877-afe-gpio.h"
 #include "../../codecs/mt6359-accdet.h"
 #include "../../codecs/mt6359.h"
-#include "../common/mtk-sp-spk-amp.h"
+#include "../common_vendor/mtk-sp-spk-amp.h"
 #include "../../../../drivers/misc/mediatek/typec/tcpc/inc/tcpci_core.h"
 #include "../../../../drivers/misc/mediatek/typec/tcpc/inc/tcpm.h"
 

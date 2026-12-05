@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0
 
 ifeq ($(CONFIG_MTK_ULTRASND_PROXIMITY),y)
-ccflags-y += -I$(srctree)/sound/soc/mediatek/common
+ccflags-y += -I$(srctree)/sound/soc/mediatek/common_vendor
 ccflags-y += -I$(srctree)/sound/soc/mediatek/utility
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/scp/include
 endif

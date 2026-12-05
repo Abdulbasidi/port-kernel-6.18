@@ -12,8 +12,8 @@
 #include <linux/list.h>
 #include <linux/regmap.h>
 #include "mt6853-reg.h"
-#include "../common/mtk-base-afe.h"
-#include "../common/mtk-sp-common.h"
+#include "../common_vendor/mtk-base-afe.h"
+#include "../common_vendor/mtk-sp-common.h"
 
 enum {
 	MT6853_MEMIF_DL1,

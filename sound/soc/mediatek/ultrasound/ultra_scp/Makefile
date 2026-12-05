@@ -3,7 +3,7 @@
 # MTK Platform Support
 
 # include path
-ccflags-y += -I$(srctree)/sound/soc/mediatek/common/
+ccflags-y += -I$(srctree)/sound/soc/mediatek/common_vendor/
 ccflags-y += -I$(srctree)/sound/soc/mediatek/ultrasound/ultra_common
 
 ifneq ($(CONFIG_MTK_TINYSYS_SCP_SUPPORT),)

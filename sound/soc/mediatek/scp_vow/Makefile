@@ -17,7 +17,7 @@ MTK_PLATFORM := mt6853
 endif
 
 # scp vow include path
-subdir-ccflags-y += -I$(srctree)/sound/soc/mediatek/common
+subdir-ccflags-y += -I$(srctree)/sound/soc/mediatek/common_vendor
 subdir-ccflags-y += -I$(srctree)/sound/soc/mediatek/$(MTK_PLATFORM)/
 subdir-ccflags-y += -I$(srctree)/sound/soc/mediatek/scp_vow/$(MTK_PLATFORM)/
 subdir-ccflags-y += -I$(srctree)/sound/soc/mediatek/scp_vow/
