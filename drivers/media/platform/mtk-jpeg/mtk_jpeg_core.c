@@ -2131,7 +2131,7 @@ err_req_irq:
 	return ret;
 }
 
-static int mtk_jpeg_remove(struct platform_device *pdev)
+static void mtk_jpeg_remove(struct platform_device *pdev)
 {
 	struct mtk_jpeg_dev *jpeg = platform_get_drvdata(pdev);
 
@@ -2146,8 +2146,6 @@ static int mtk_jpeg_remove(struct platform_device *pdev)
 	mtk_jpeg_remove_bw_request(jpeg);
 
 	mtk_jpeg_unprepare_dvfs();
-
-	return 0;
 }
 
 static __maybe_unused int mtk_jpeg_pm_suspend(struct device *dev)

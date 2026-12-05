@@ -223,7 +223,7 @@ err_comp:
 	return ret;
 }
 
-static int mtk_mdp_remove(struct platform_device *pdev)
+static void mtk_mdp_remove(struct platform_device *pdev)
 {
 	struct mtk_mdp_dev *mdp = platform_get_drvdata(pdev);
 	int i;
@@ -240,7 +240,6 @@ static int mtk_mdp_remove(struct platform_device *pdev)
 		mtk_mdp_comp_deinit(&pdev->dev, mdp->comp[i]);
 
 	dev_dbg(&pdev->dev, "%s driver unloaded\n", pdev->name);
-	return 0;
 }
 
 static int __maybe_unused mtk_mdp_pm_suspend(struct device *dev)
