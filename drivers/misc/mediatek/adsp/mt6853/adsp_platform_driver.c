@@ -387,9 +387,8 @@ ERROR:
 	return ret;
 }
 
-static int adsp_common_drv_remove(struct platform_device *pdev)
+static void adsp_common_drv_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static int adsp_core_drv_probe(struct platform_device *pdev)
@@ -487,9 +486,8 @@ ERROR:
 	return ret;
 }
 
-static int adsp_core_drv_remove(struct platform_device *pdev)
+static void adsp_core_drv_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static int adsp_ap_suspend(struct device *dev)
