@@ -361,4 +361,9 @@ static inline int thermal_zone_device_disable(struct thermal_zone_device *tz)
 { return -ENODEV; }
 #endif /* CONFIG_THERMAL */
 
+#ifdef CONFIG_MACH_MT6877
+/* charger_temp value written by the Xiaomi thermal daemon (thermal_message) */
+int get_charge_mode(void);
+#endif
+
 #endif /* __THERMAL_H__ */
