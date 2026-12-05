@@ -90,7 +90,7 @@ int mtk_scp_ultra_free_mem(struct snd_pcm_substream *substream,
 			   struct mtk_base_afe *afe)
 {
 	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
-	int id = asoc_rtd_to_cpu(rtd, 0)->id;
+	int id = snd_soc_rtd_to_cpu(rtd, 0)->id;
 	struct mtk_base_afe_memif *memif = &afe->memif[id];
 	struct mtk_base_scp_ultra *scp_ultra = get_scp_ultra_base();
 
@@ -119,7 +119,7 @@ int mtk_scp_ultra_allocate_mem(struct snd_pcm_substream *substream,
 	struct mtk_base_scp_ultra *scp_ultra = get_scp_ultra_base();
 	struct mtk_base_scp_ultra_mem *ultra_mem = &scp_ultra->ultra_mem;
 	struct audio_ultra_dram *ultra_resv_mem = &scp_ultra->ultra_reserve_dram;
-	int id = asoc_rtd_to_cpu(rtd, 0)->id;
+	int id = snd_soc_rtd_to_cpu(rtd, 0)->id;
 	struct mtk_base_afe_memif *memif = &afe->memif[id];
 	struct snd_dma_buffer *ultra_dma_buf = NULL;
 	int buf_offset;

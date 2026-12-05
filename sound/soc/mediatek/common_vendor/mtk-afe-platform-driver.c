@@ -91,10 +91,10 @@ EXPORT_SYMBOL_GPL(word_size_align);
 snd_pcm_uframes_t mtk_afe_pcm_pointer(struct snd_soc_component *component,
 			      struct snd_pcm_substream *substream)
 {
-	struct snd_soc_pcm_runtime *rtd = asoc_substream_to_rtd(substream);
+	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
 	struct mtk_base_afe *afe = snd_soc_component_get_drvdata(component);
 	struct mtk_base_afe_memif *memif =
-		&afe->memif[asoc_rtd_to_cpu(rtd, 0)->id];
+		&afe->memif[snd_soc_rtd_to_cpu(rtd, 0)->id];
 	const struct mtk_base_memif_data *memif_data = memif->data;
 	struct regmap *regmap = afe->regmap;
 	struct device *dev = afe->dev;
@@ -128,10 +128,10 @@ EXPORT_SYMBOL_GPL(mtk_afe_pcm_pointer);
 int mtk_afe_pcm_ack(struct snd_soc_component *component,
 		    struct snd_pcm_substream *substream)
 {
-	struct snd_soc_pcm_runtime *rtd = asoc_substream_to_rtd(substream);
+	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
 	struct mtk_base_afe *afe = snd_soc_component_get_drvdata(component);
 	struct mtk_base_afe_memif *memif =
-		&afe->memif[asoc_rtd_to_cpu(rtd, 0)->id];
+		&afe->memif[snd_soc_rtd_to_cpu(rtd, 0)->id];
 
 	if (!memif->ack_enable)
 		return 0;
@@ -211,7 +211,7 @@ int mtk_afe_pcm_new(struct snd_soc_component *component,
 	size_t size = 0;
 	struct snd_pcm *pcm = rtd->pcm;
 	struct mtk_base_afe *afe = snd_soc_component_get_drvdata(component);
-	int memif_id = asoc_rtd_to_cpu(rtd, 0)->id;
+	int memif_id = snd_soc_rtd_to_cpu(rtd, 0)->id;
 
 	if (memif_id < afe->memif_size) { /* DL and UL memif pcm */
 		size = afe->mtk_afe_hardware->buffer_bytes_max;
