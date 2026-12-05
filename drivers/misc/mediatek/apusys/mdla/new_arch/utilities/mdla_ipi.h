@@ -40,7 +40,6 @@ static const struct file_operations name ## _fops = {			\
 	.release = simple_attr_release,					\
 	.read	 = debugfs_attr_read,					\
 	.write	 = debugfs_attr_write,					\
-	.llseek  = no_llseek,						\
 }
 
 
