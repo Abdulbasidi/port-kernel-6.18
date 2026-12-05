@@ -79,7 +79,7 @@ int mdla_pwr_on(unsigned int core_id, bool force)
 	mdla_devices[core_id].mdla_sw_power_status = PWR_ON;
 
 	if (timer_pending(&mdla_devices[core_id].power_timer))
-		del_timer(&mdla_devices[core_id].power_timer);
+		timer_delete(&mdla_devices[core_id].power_timer);
 
 	if (get_power_on_status(core_id) == PWR_ON)
 		goto power_on_done;
@@ -148,7 +148,7 @@ int mdla_pwr_off(unsigned int core_id, int suspend, bool force)
 
 	/*pdn directly by user request*/
 	if (timer_pending(&mdla_devices[core_id].power_timer))
-		del_timer(&mdla_devices[core_id].power_timer);
+		timer_delete(&mdla_devices[core_id].power_timer);
 
 	for (i = 0; i < PRIORITY_LEVEL; i++)
 		pmu_reg_save(core_id, (u16)i);

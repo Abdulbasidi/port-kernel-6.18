@@ -232,7 +232,7 @@ static int mdla_power_on(struct command_entry *ce)
 
 	mutex_lock(&power_lock);
 	if (timer_pending(&mdla_power_timer))
-		del_timer(&mdla_power_timer);
+		timer_delete(&mdla_power_timer);
 
 	if (mdla_power_status == PWR_ON) {
 		mdla_cmd_debug("%s: already on.\n", __func__);
