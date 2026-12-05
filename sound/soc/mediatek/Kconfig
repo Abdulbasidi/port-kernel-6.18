@@ -7,7 +7,7 @@ config SND_SOC_MEDIATEK
 
 config SND_SOC_MT2701
 	tristate "ASoC support for Mediatek MT2701 chip"
-	depends on ARCH_MEDIATEK
+	depends on ARCH_MEDIATEK && !SND_SOC_MTK_SMART_PHONE
 	select SND_SOC_MEDIATEK
 	help
 	  This adds ASoC driver for Mediatek MT2701 boards
@@ -38,7 +38,7 @@ config SND_SOC_MT2701_WM8960
 
 config SND_SOC_MT6797
 	tristate "ASoC support for Mediatek MT6797 chip"
-	depends on ARCH_MEDIATEK
+	depends on ARCH_MEDIATEK && !SND_SOC_MTK_SMART_PHONE
 	select SND_SOC_MEDIATEK
 	help
 	  This adds ASoC driver for Mediatek MT6797 boards
@@ -58,7 +58,7 @@ config SND_SOC_MT6797_MT6351
 
 config SND_SOC_MT7986
 	tristate "ASoC support for Mediatek MT7986 chip"
-	depends on ARCH_MEDIATEK
+	depends on ARCH_MEDIATEK && !SND_SOC_MTK_SMART_PHONE
 	select SND_SOC_MEDIATEK
 	help
 	  This adds ASoC platform driver support for MediaTek MT7986 chip
@@ -78,7 +78,7 @@ config SND_SOC_MT7986_WM8960
 
 config SND_SOC_MT8173
 	tristate "ASoC support for Mediatek MT8173 chip"
-	depends on ARCH_MEDIATEK
+	depends on ARCH_MEDIATEK && !SND_SOC_MTK_SMART_PHONE
 	select SND_SOC_MEDIATEK
 	help
 	  This adds ASoC platform driver support for Mediatek MT8173 chip
@@ -132,7 +132,7 @@ config SND_SOC_MT8173_RT5650_RT5676
 
 config SND_SOC_MT8183
 	tristate "ASoC support for Mediatek MT8183 chip"
-	depends on ARCH_MEDIATEK
+	depends on ARCH_MEDIATEK && !SND_SOC_MTK_SMART_PHONE
 	select SND_SOC_MEDIATEK
 	help
 	  This adds ASoC platform driver support for Mediatek MT8183 chip
@@ -176,7 +176,7 @@ config SND_SOC_MT8183_DA7219_MAX98357A
 
 config SND_SOC_MT8186
 	tristate "ASoC support for Mediatek MT8186 chip"
-	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on (ARCH_MEDIATEK || COMPILE_TEST) && !SND_SOC_MTK_SMART_PHONE
 	depends on COMMON_CLK
 	select SND_SOC_MEDIATEK
 	select SND_SOC_MT6358
@@ -217,7 +217,7 @@ config SND_SOC_MTK_BTCVSD
 
 config SND_SOC_MT8188
 	tristate "ASoC support for MediaTek MT8188 chip"
-	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on (ARCH_MEDIATEK || COMPILE_TEST) && !SND_SOC_MTK_SMART_PHONE
 	depends on COMMON_CLK
 	select SND_SOC_MEDIATEK
 	select MFD_SYSCON if SND_SOC_MT6359
@@ -248,7 +248,7 @@ config SND_SOC_MT8188_MT6359
 
 config SND_SOC_MT8192
 	tristate "ASoC support for Mediatek MT8192 chip"
-	depends on ARCH_MEDIATEK
+	depends on ARCH_MEDIATEK && !SND_SOC_MTK_SMART_PHONE
 	select SND_SOC_MEDIATEK
 	help
 	  This adds ASoC platform driver support for Mediatek MT8192 chip
@@ -274,7 +274,7 @@ config SND_SOC_MT8192_MT6359_RT1015_RT5682
 
 config SND_SOC_MT8195
 	tristate "ASoC support for Mediatek MT8195 chip"
-	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on (ARCH_MEDIATEK || COMPILE_TEST) && !SND_SOC_MTK_SMART_PHONE
 	depends on COMMON_CLK
 	select SND_SOC_MEDIATEK
 	select MFD_SYSCON if SND_SOC_MT6359
@@ -304,7 +304,7 @@ config SND_SOC_MT8195_MT6359
 
 config SND_SOC_MT8365
 	tristate "ASoC support for MediaTek MT8365 chip"
-	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on (ARCH_MEDIATEK || COMPILE_TEST) && !SND_SOC_MTK_SMART_PHONE
 	select SND_SOC_MEDIATEK
 	help
 	  This adds ASoC platform driver support for MediaTek MT8365 chip

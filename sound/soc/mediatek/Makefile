@@ -16,7 +16,14 @@ obj-y += audio_dsp/v2/
 obj-y += common_int/
 endif
 
+# The vendor (MT6877) audio stack uses the 6.6 vendor copy of the common
+# directory. It exports the same symbols as the mainline one, so build only
+# one of them. The mainline drivers depend on !SND_SOC_MTK_SMART_PHONE.
+ifeq ($(CONFIG_SND_SOC_MTK_SMART_PHONE),)
 obj-$(CONFIG_SND_SOC_MEDIATEK) += common/
+else
+obj-$(CONFIG_SND_SOC_MEDIATEK) += common_vendor/
+endif
 obj-$(CONFIG_SND_SOC_MT2701) += mt2701/
 obj-$(CONFIG_SND_SOC_MT6797) += mt6797/
 obj-$(CONFIG_SND_SOC_MT6877) += mt6877/
