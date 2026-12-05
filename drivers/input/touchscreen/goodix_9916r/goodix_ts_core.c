@@ -1116,7 +1116,7 @@ static BLOCKING_NOTIFIER_HEAD(ts_notifier_list);
  * @nb: notifier block to callback on events
  *  see enum ts_notify_event in goodix_ts_core.h
  */
-int goodix_ts_register_notifier(struct notifier_block *nb)
+static int goodix_ts_register_notifier(struct notifier_block *nb)
 {
 	return blocking_notifier_chain_register(&ts_notifier_list, nb);
 }
@@ -1126,7 +1126,7 @@ int goodix_ts_register_notifier(struct notifier_block *nb)
  * @nb: notifier block to callback on events
  *	see enum ts_notify_event in goodix_ts_core.h
  */
-int goodix_ts_unregister_notifier(struct notifier_block *nb)
+static int goodix_ts_unregister_notifier(struct notifier_block *nb)
 {
 	return blocking_notifier_chain_unregister(&ts_notifier_list, nb);
 }
@@ -1717,7 +1717,7 @@ exit_pinctrl_put:
  * @core_data: pointer to touch core data
  * return: 0 ok, <0 failed
  */
-int goodix_ts_power_on(struct goodix_ts_core *cd)
+static int goodix_ts_power_on(struct goodix_ts_core *cd)
 {
 	int ret = 0;
 
@@ -1738,7 +1738,7 @@ int goodix_ts_power_on(struct goodix_ts_core *cd)
  * @core_data: pointer to touch core data
  * return: 0 ok, <0 failed
  */
-int goodix_ts_power_off(struct goodix_ts_core *cd)
+static int goodix_ts_power_off(struct goodix_ts_core *cd)
 {
 	int ret;
 
@@ -1924,7 +1924,7 @@ static int goodix_ts_pen_dev_config(struct goodix_ts_core *core_data)
 	return 0;
 }
 
-void goodix_ts_input_dev_remove(struct goodix_ts_core *core_data)
+static void goodix_ts_input_dev_remove(struct goodix_ts_core *core_data)
 {
 	if (!core_data->input_dev)
 		return;
@@ -1933,7 +1933,7 @@ void goodix_ts_input_dev_remove(struct goodix_ts_core *core_data)
 	core_data->input_dev = NULL;
 }
 
-void goodix_ts_pen_dev_remove(struct goodix_ts_core *core_data)
+static void goodix_ts_pen_dev_remove(struct goodix_ts_core *core_data)
 {
 	if (!core_data->pen_dev)
 		return;
@@ -2051,7 +2051,7 @@ static int goodix_esd_notifier_callback(struct notifier_block *nb,
 /**
  * goodix_ts_esd_init - initialize esd protection
  */
-int goodix_ts_esd_init(struct goodix_ts_core *cd)
+static int goodix_ts_esd_init(struct goodix_ts_core *cd)
 {
 	struct goodix_ic_info_misc *misc = &cd->ic_info.misc;
 	struct goodix_ts_esd *ts_esd = &cd->ts_esd;
@@ -2434,7 +2434,7 @@ static int charger_status_event_callback(struct notifier_block *nb, unsigned lon
 	return 0;
 }
 
-int goodix_ts_stage2_init(struct goodix_ts_core *cd)
+static int goodix_ts_stage2_init(struct goodix_ts_core *cd)
 {
 	int ret;
 
@@ -3326,7 +3326,7 @@ static const struct proc_ops tpdbg_proc_ops = {
 	.proc_release = tpdbg_release,
 };
 
-int goodix_tpdebug_proc_init(void)
+static int goodix_tpdebug_proc_init(void)
 {
 	struct proc_dir_entry *entry;
 
@@ -3342,7 +3342,7 @@ int goodix_tpdebug_proc_init(void)
 	}
 	return 0;
 }
-void goodix_tpdebug_proc_remove(void)
+static void goodix_tpdebug_proc_remove(void)
 {
 	remove_proc_entry("switch_state", touch_debug);
 	remove_proc_entry("tp_debug", NULL);
