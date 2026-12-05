@@ -381,6 +381,28 @@ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
 	if (!hw->eint)
 		return -ENOMEM;
 
+	if (of_property_present(np, "reg_base_eint")) {
+		struct device_node *enode = of_parse_phandle(np, "reg_base_eint", 0);
+
+		if (!enode)
+			return -EINVAL;
+		hw->eint->nbase = 1;
+		hw->eint->base = devm_kmalloc_array(&pdev->dev, 1,
+						    sizeof(*hw->eint->base), GFP_KERNEL | __GFP_ZERO);
+		if (!hw->eint->base) {
+			of_node_put(enode);
+			ret = -ENOMEM;
+			goto err_free_eint;
+		}
+		hw->eint->base[0] = of_iomap(enode, 0);
+		of_node_put(enode);
+		if (!hw->eint->base[0]) {
+			ret = -ENOMEM;
+			goto err_free_eint;
+		}
+		goto eint_mapped;
+	}
+
 	count_reg_names = of_property_count_strings(np, "reg-names");
 	if (count_reg_names < 0)
 		return -EINVAL;
@@ -404,6 +426,7 @@ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
 		}
 	}
 
+eint_mapped:
 	hw->eint->irq = irq_of_parse_and_map(np, 0);
 	if (!hw->eint->irq) {
 		ret = -EINVAL;

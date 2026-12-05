@@ -9,6 +9,7 @@
  *	   Hongzhou.Yang <hongzhou.yang@mediatek.com>
  */
 
+#include <linux/of_address.h>
 #include <linux/gpio/driver.h>
 #include <linux/module.h>
 #include <linux/seq_file.h>
@@ -1021,8 +1022,19 @@ int mtk_paris_pinctrl_probe(struct platform_device *pdev)
 		return -ENOMEM;
 
 	for (i = 0; i < hw->soc->nbase_names; i++) {
-		hw->base[i] = devm_platform_ioremap_resource_byname(pdev,
-					hw->soc->base_names[i]);
+		if (of_property_present(dev->of_node, "reg_bases")) {
+			/* vendor DT: reg_bases phandles, one per base */
+			struct device_node *node = of_parse_phandle(dev->of_node, "reg_bases", i);
+
+			if (!node)
+				return -EINVAL;
+			hw->base[i] = of_iomap(node, 0);
+			of_node_put(node);
+			if (!hw->base[i])
+				return -ENOMEM;
+			continue;
+		}
+		hw->base[i] = devm_platform_ioremap_resource_byname(pdev, hw->soc->base_names[i]);
 		if (IS_ERR(hw->base[i]))
 			return PTR_ERR(hw->base[i]);
 	}
