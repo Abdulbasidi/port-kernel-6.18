@@ -231,7 +231,7 @@ int vpu_create_algo(int core, char *name,
 		goto out;
 	}
 
-	strlcpy(algo->name, name, (sizeof(char)*32));
+	strscpy(algo->name, name, (sizeof(char)*32));
 	algo->id[core] = id;
 	algo->bin_ptr = mva;
 	algo->bin_length = length;

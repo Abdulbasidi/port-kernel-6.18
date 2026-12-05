@@ -311,7 +311,7 @@ int vpu_create_algo(int core_s, char *name,
 		goto out;
 	}
 
-	strlcpy(algo->name, name, (sizeof(char)*32));
+	strscpy(algo->name, name, (sizeof(char)*32));
 	algo->id[core] = id;
 	algo->bin_ptr = mva;
 	algo->bin_length = length;
@@ -385,7 +385,7 @@ int vpu_add_algo_to_user(struct vpu_user *user,
 		goto out;
 	}
 
-	strlcpy(algo->name, create_algo->name, (sizeof(char)*32));
+	strscpy(algo->name, create_algo->name, (sizeof(char)*32));
 	vpu_get_default_algo_num(core, &algo_num);
 
 	user->algo_num++;

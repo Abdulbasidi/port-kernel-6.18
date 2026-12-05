@@ -11,7 +11,7 @@
 void vpu_pool_init(struct vpu_pool *p, const char *name, int type)
 {
 	if (name)
-		strlcpy(p->name, name, sizeof(p->name));
+		strscpy(p->name, name, sizeof(p->name));
 	else
 		p->name[0] = 0;
 
