@@ -51,6 +51,7 @@ obj-$(CONFIG_MTK_EMI_LEGACY) += emi/
 obj-$(CONFIG_MTK_CCCI_DEVICES) += ccci_util/
 obj-$(CONFIG_MTK_NET_CCMNI) += ccmni/
 obj-y += rps/
+obj-$(CONFIG_MTK_TEE_SANITY) += tee_sanity/
 obj-$(CONFIG_MTK_ECCCI_DRIVER) += eccci/
 obj-$(CONFIG_MTK_EMI_BWL)	+= emi_bwl/
 obj-$(CONFIG_MTK_EMI_MPU) += emi_mpu/
