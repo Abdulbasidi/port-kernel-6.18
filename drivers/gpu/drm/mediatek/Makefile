@@ -90,7 +90,7 @@ obj-$(CONFIG_DRM_MEDIATEK_HDMI) += mediatek-drm-hdmi.o \
 				  mtk_lvds.o \
 				  mtk_lvds_phy.o
 
-ccflags-y += -I$(srctree)/drivers/misc/mediatek/dramc/$(MTK_PLATFORM)	\
+ccflags-y += 	\
              -I$(srctree)/drivers/misc/mediatek/smi/			\
              -I$(srctree)/drivers/misc/mediatek/mmp/			\
 	     -I$(srctree)/drivers/misc/mediatek/spi_slave_drv/          \
@@ -107,7 +107,6 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/dramc/$(MTK_PLATFORM)	\
 ifeq (y, $(filter y, $(CONFIG_MACH_MT6877)))
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/leds/mt6853
 else
-ccflags-y += -I$(srctree)/drivers/misc/mediatek/leds/$(MTK_PLATFORM)
 endif
 ifeq (y, $(filter y, $(CONFIG_MACH_MT6833)))
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat/mt6833/include/mach/
@@ -131,8 +130,7 @@ endif
 
 ccflags-$(CONFIG_MTK_CMDQ_MBOX_EXT) += -I$(srctree)/drivers/misc/mediatek/cmdq/mailbox
 
-subdir-ccflags-y += -I$(srctree)/drivers/staging/android/ion/ \
-		    -I$(srctree)/drivers/staging/android/ion/mtk \
+subdir-ccflags-y +=  \
 		    -I$(srctree)/drivers/staging/android/mtk_ion\
 		    -I$(srctree)/drivers/staging/android/mtk_ion/mtk \
 		    -I$(srctree)/drivers/misc/mediatek/trusted_mem/public
