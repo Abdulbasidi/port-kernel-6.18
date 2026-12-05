@@ -12,7 +12,7 @@
 
 /* wake lock relate*/
 #define aud_wake_lock_init(name) wakeup_source_create(name)
-#define aud_wake_lock_destroy(ws) wakeup_source_destroy(ws)
+#define aud_wake_lock_destroy(ws) wakeup_source_unregister(ws)
 #define aud_wake_lock(ws) __pm_stay_awake(ws)
 #define aud_wake_unlock(ws) __pm_relax(ws)
 
