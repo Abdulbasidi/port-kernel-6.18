@@ -28,14 +28,14 @@ struct mtk_spi {
 	const struct mtk_spi_compatible *dev_comp;
 };
 
-int secspi_enable_clk(struct spi_device *spidev)
+static int secspi_enable_clk(struct spi_device *spidev)
 {
-	struct spi_master *master;
+	struct spi_controller *master;
 	struct mtk_spi *ms;
 	int ret = 0;
 
-	master = spidev->master;
-	ms = spi_master_get_devdata(master);
+	master = spidev->controller;
+	ms = spi_controller_get_devdata(master);
 	ret = clk_prepare_enable(ms->spi_clk);
 	if (ret)
 		return ret;
@@ -47,14 +47,14 @@ int secspi_enable_clk(struct spi_device *spidev)
 	return 0;
 }
 
-void secspi_disable_clk(struct spi_device *spidev)
+static void secspi_disable_clk(struct spi_device *spidev)
 {
 
-	struct spi_master *master;
+	struct spi_controller *master;
 	struct mtk_spi *ms;
 
-	master = spidev->master;
-	ms = spi_master_get_devdata(master);
+	master = spidev->controller;
+	ms = spi_controller_get_devdata(master);
 
 	clk_disable_unprepare(ms->spi_clk);
 	if (!IS_ERR(ms->spare_clk))
@@ -65,7 +65,7 @@ void mt_spi_disable_master_clk(struct spi_device *spidev)
 {
 	struct mtk_spi *ms;
 
-	ms = spi_master_get_devdata(spidev->master);
+	ms = spi_controller_get_devdata(spidev->controller);
 
 	clk_disable_unprepare(ms->spi_clk);
 }
@@ -76,13 +76,13 @@ void mt_spi_enable_master_clk(struct spi_device *spidev)
 	int ret;
 	struct mtk_spi *ms;
 
-	ms = spi_master_get_devdata(spidev->master);
+	ms = spi_controller_get_devdata(spidev->controller);
 
 	ret = clk_prepare_enable(ms->spi_clk);
 }
 EXPORT_SYMBOL(mt_spi_enable_master_clk);
 
-void spi_transfer_malloc(struct spi_transfer *trans, int is2spis)
+static void spi_transfer_malloc(struct spi_transfer *trans, int is2spis)
 {
 	int i;
 
@@ -100,7 +100,7 @@ void spi_transfer_malloc(struct spi_transfer *trans, int is2spis)
 		*((char *)trans->tx_buf + i) = i;
 }
 
-void spi_transfer_free(struct spi_transfer *trans)
+static void spi_transfer_free(struct spi_transfer *trans)
 {
 	kfree(trans->tx_buf);
 	kfree(trans->rx_buf);
@@ -116,7 +116,7 @@ static void debug_packet(char *name, u8 *ptr, int len)
 	 SPI_DEBUG("\n");
 }
 
-int spi_loopback_check(struct spi_device *spi,
+static int spi_loopback_check(struct spi_device *spi,
 	struct spi_transfer *trans, int is2spis)
 {
 	int i, value, err = 0;
@@ -150,7 +150,7 @@ int spi_loopback_check(struct spi_device *spi,
 		return 0;
 }
 
-int spi_loopback_transfer(struct spi_device *spi, int len, int is2spis)
+static int spi_loopback_transfer(struct spi_device *spi, int len, int is2spis)
 {
 	struct spi_transfer trans;
 	struct spi_message msg;
