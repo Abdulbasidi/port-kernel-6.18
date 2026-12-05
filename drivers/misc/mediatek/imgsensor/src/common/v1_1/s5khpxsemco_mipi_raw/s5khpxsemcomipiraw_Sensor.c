@@ -17,7 +17,7 @@
  * Upper this line, this part is controlled by CC/CQ. DO NOT MODIFY!!
  *============================================================================
  ****************************************************************************/
-#include <asm/neon.h>
+#include <asm/simd.h>
 #include <linux/videodev2.h>
 #include <linux/i2c.h>
 #include <linux/platform_device.h>
@@ -614,9 +614,9 @@ static kal_uint16 set_gain(kal_uint16 gain)
 		max_gain = 16 * BASEGAIN;
 	}
 	if (gain > max_gain) {
-		kernel_neon_begin();
-		reg_dig_gain = digital_gain_calc(gain);
-		kernel_neon_end();
+		scoped_ksimd() {
+			reg_dig_gain = digital_gain_calc(gain);
+		}
 		write_cmos_sensor(AGAIN_ADDR, max_gain / 2);
 		write_cmos_sensor(DGAIN_ADDR, (0x0100 & 0xFFFF));
 	} else {
