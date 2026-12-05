@@ -3,6 +3,7 @@
  * Copyright (c) 2020 MediaTek Inc.
  */
 
+#include <linux/of.h>
 #include <linux/module.h>
 #if IS_ENABLED(CONFIG_TCPC_CLASS)
 #include <linux/interrupt.h>
