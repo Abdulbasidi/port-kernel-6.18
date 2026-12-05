@@ -979,11 +979,10 @@ static int mtk_asoc_dloffload_new(struct snd_soc_component *component,
 	return 0;
 }
 
-static int mtk_dloffload_remove(struct platform_device *pdev)
+static void mtk_dloffload_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 static int mtk_compr_offload_open_component(
