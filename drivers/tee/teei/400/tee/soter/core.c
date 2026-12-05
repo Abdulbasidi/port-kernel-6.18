@@ -28,6 +28,8 @@
 #include "soter_private.h"
 #include "soter_smc.h"
 #include <nt_smc_call.h>
+#include "../tee_private.h"
+#include "teei_client_main.h"
 
 
 #define SOTER_SHM_NUM_PRIV_PAGES	1

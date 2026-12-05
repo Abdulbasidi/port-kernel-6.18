@@ -10,6 +10,7 @@
 #define IMSG_TAG "[tz_driver]"
 #include <imsg_log.h>
 #include <linux/vmalloc.h>
+#include "../teei_fp/fp_func.h"
 
 static struct TEEC_Context context;
 static int context_initialized;

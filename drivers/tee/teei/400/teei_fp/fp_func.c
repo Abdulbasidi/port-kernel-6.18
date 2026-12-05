@@ -51,7 +51,7 @@ DECLARE_WAIT_QUEUE_HEAD(__fp_open_wq);
 DECLARE_WAIT_QUEUE_HEAD(__wait_spi_wq);
 
 
-int fp_open(struct inode *inode, struct file *filp)
+static int fp_open(struct inode *inode, struct file *filp)
 {
 	if (wait_teei_config_flag == 1) {
 		int ret;
@@ -98,7 +98,7 @@ int fp_open(struct inode *inode, struct file *filp)
 	return 0;
 }
 
-int fp_release(struct inode *inode, struct file *filp)
+static int fp_release(struct inode *inode, struct file *filp)
 {
 	filp->private_data = NULL;
 	return 0;

@@ -12,6 +12,7 @@
 #include <imsg_log.h>
 #include "switch_queue.h"
 #include "backward_driver.h"
+#include "teei_task_link.h"
 
 static struct list_head g_teei_task_link;
 static struct list_head g_bdrv_task_link;

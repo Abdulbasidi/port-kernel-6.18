@@ -20,6 +20,7 @@
 #include "tee_private.h"
 #include "capi_proxy.h"
 #include "teei_id.h"
+#include "teei_client_main.h"
 
 #define TEE_NUM_DEVICES	32
 #define MAX_NUM_PARAMS 4

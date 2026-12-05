@@ -33,6 +33,7 @@
 
 #define IMSG_TAG "[tz_driver]"
 #include <imsg_log.h>
+#include "irq_register.h"
 
 #define TEEI_BACK_SW		(0x01)
 #define TEEI_WORK_DONE		(0x02)
@@ -72,7 +73,7 @@ static int nt_boot_irq_handler(void)
 	return TEEI_WORK_DONE;
 }
 
-void teei_handle_bdrv_call(struct NQ_entry *entry)
+static void teei_handle_bdrv_call(struct NQ_entry *entry)
 {
 	struct bdrv_work_struct *work_ent = NULL;
 	struct NQ_entry *bdrv_ent = NULL;
@@ -102,11 +103,11 @@ void teei_handle_bdrv_call(struct NQ_entry *entry)
 	teei_notify_bdrv_fn();
 }
 
-void teei_handle_schedule_call(struct NQ_entry *entry)
+static void teei_handle_schedule_call(struct NQ_entry *entry)
 {
 }
 
-void teei_handle_capi_call(struct NQ_entry *entry)
+static void teei_handle_capi_call(struct NQ_entry *entry)
 {
 	struct completion *bp = NULL;
 
@@ -119,7 +120,7 @@ void teei_handle_capi_call(struct NQ_entry *entry)
 	complete(bp);
 }
 
-void teei_handle_config_call(struct NQ_entry *entry)
+static void teei_handle_config_call(struct NQ_entry *entry)
 {
 	struct completion *bp = NULL;
 

@@ -15,6 +15,7 @@
 
 #define IMSG_TAG "[tz_dcih]"
 #include <imsg_log.h>
+#include "isee_kernel_api.h"
 
 static LIST_HEAD(dcih_register_list);
 

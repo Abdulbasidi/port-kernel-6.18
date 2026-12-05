@@ -494,6 +494,14 @@ TEEC_Result TEEC_RegisterSharedMemory(struct TEEC_Context *context,
 				      struct TEEC_SharedMemory *sharedMem);
 
 /**
+ * TEEC_RegisterSharedMemoryFileDescriptor() - Register a dma-buf file
+ * descriptor as shared memory for TEE.
+ */
+TEEC_Result TEEC_RegisterSharedMemoryFileDescriptor(struct TEEC_Context *ctx,
+						    struct TEEC_SharedMemory *shm,
+						    int fd);
+
+/**
  * TEEC_AllocateSharedMemory() - Allocate shared memory for TEE.
  *
  * @param context     The initialized TEE context structure in which scope to

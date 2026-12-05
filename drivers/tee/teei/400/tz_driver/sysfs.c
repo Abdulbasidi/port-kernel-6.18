@@ -22,6 +22,8 @@
 #include <teei_client_main.h>
 #include "../teei_fp/fp_func.h"
 #include "tz_log.h"
+#include "isee_kernel_api.h"
+#include "sysfs.h"
 
 #define TEEI_MAX_LOG_LEVEL	(7)
 

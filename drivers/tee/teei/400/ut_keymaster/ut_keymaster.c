@@ -47,7 +47,7 @@ struct keymaster_dev {
 };
 struct keymaster_dev *keymaster_devp;
 
-int keymaster_open(struct inode *inode, struct file *filp)
+static int keymaster_open(struct inode *inode, struct file *filp)
 {
 
 	IMSG_DEBUG("!!!!!microtrust kernel open keymaster dev operation!!!\n");
@@ -61,7 +61,7 @@ int keymaster_open(struct inode *inode, struct file *filp)
 	return 0;
 }
 
-int keymaster_release(struct inode *inode, struct file *filp)
+static int keymaster_release(struct inode *inode, struct file *filp)
 {
 	filp->private_data = NULL;
 	return 0;
