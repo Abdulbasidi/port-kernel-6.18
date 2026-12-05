@@ -4944,7 +4944,7 @@ EXIT:
 /*****************************************************************************
  * Called when the device is being detached from the driver
  *****************************************************************************/
-static signed int FDVT_remove(struct platform_device *pDev)
+static void FDVT_remove(struct platform_device *pDev)
 {
 	/*struct resource *pRes;*/
 	signed int irq_num;
@@ -4968,7 +4968,7 @@ static signed int FDVT_remove(struct platform_device *pDev)
 		fdvt_clt = NULL;
 		fdvt_devs = NULL;
 		nr_fdvt_devs = 0;
-		return 0;
+		return;
 	}
 	/* unregister char driver. */
 	FDVT_UnregCharDev();
@@ -5018,7 +5018,6 @@ static signed int FDVT_remove(struct platform_device *pDev)
 	class_destroy(pFDVTClass);
 	pFDVTClass = NULL;
 	/*  */
-	return 0;
 }
 
 /*****************************************************************************
