@@ -523,9 +523,9 @@ static int set_memory_mapping(unsigned long start, phys_addr_t size, int map)
 
 		plt = pmd_lock(&init_mm, pmd);
 		if (map)
-			set_pmd(pmd, __pmd(pmd_val(*pmd) | PMD_SECT_VALID));
+			set_pmd(pmd, __pmd(pmd_val(*pmd) | PTE_VALID));
 		else
-			set_pmd(pmd, __pmd(pmd_val(*pmd) & ~PMD_SECT_VALID));
+			set_pmd(pmd, __pmd(pmd_val(*pmd) & ~PTE_VALID));
 
 		spin_unlock(plt);
 		address += PMD_SIZE;

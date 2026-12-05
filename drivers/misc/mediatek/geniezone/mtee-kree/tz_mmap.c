@@ -20,6 +20,24 @@
 #include <linux/slab.h>
 #include <kree/tz_mod.h>
 
+/*
+ * follow_pfn() was removed in Linux 6.12; follow_pfnmap_start() is its
+ * replacement. The caller holds the mmap read lock.
+ */
+static int tz_follow_pfn(struct vm_area_struct *vma, unsigned long addr,
+			 unsigned long *pfn)
+{
+	struct follow_pfnmap_args args = { .vma = vma, .address = addr };
+	int ret;
+
+	ret = follow_pfnmap_start(&args);
+	if (ret)
+		return ret;
+	*pfn = args.pfn;
+	follow_pfnmap_end(&args);
+	return 0;
+}
+
 #define debugFg 0
 
 /* map user space pages */
@@ -75,7 +93,7 @@ long _map_user_pages(struct MTIOMMU_PIN_RANGE_T *pinRange, unsigned long uaddr,
 
 			while (res < nr_pages
 			       && uaddr + PAGE_SIZE <= vma->vm_end) {
-				j = follow_pfn(vma, uaddr, &pfns[res]);
+				j = tz_follow_pfn(vma, uaddr, &pfns[res]);
 				if (j) { /* error */
 					res = j;
 					goto out;

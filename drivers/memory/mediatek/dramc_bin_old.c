@@ -5,6 +5,7 @@
  */
 
 #include <linux/printk.h>
+#include <memory/mediatek/dramc.h>
 #include <linux/vmalloc.h>
 
 #define MEM_TEST_SIZE	0x2000
