@@ -338,7 +338,7 @@ MODULE_DEVICE_TABLE(of, cam_qos_match);
 
 static struct platform_driver cam_qos_driver = {
 	.probe = cam_qos_probe,
-	.remove_new = cam_qos_remove,
+	.remove = cam_qos_remove,
 	.driver = {
 		.name = "cam-qos-mt6877",
 		.of_match_table = cam_qos_match,
