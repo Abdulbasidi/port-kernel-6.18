@@ -1668,7 +1668,7 @@ static int mtk_dsp_pcm_construct(struct snd_soc_component *component,
 	return 0;
 }
 
-void audio_irq_handler(int irq, void *data, int core_id)
+static void audio_irq_handler(int irq, void *data, int core_id)
 {
 	struct mtk_base_dsp *dsp = (struct mtk_base_dsp *)data;
 	unsigned long task_value;

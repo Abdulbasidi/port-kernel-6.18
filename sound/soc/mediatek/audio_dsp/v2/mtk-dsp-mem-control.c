@@ -287,7 +287,7 @@ int mtk_adsp_genpool_free_memory(unsigned char **vaddr,
 	return 0;
 }
 
-int aud_genppol_allocate_sharemem_msg(struct mtk_base_dsp_mem *dsp_mem,
+static int aud_genppol_allocate_sharemem_msg(struct mtk_base_dsp_mem *dsp_mem,
 				      int size,
 				      int id)
 {

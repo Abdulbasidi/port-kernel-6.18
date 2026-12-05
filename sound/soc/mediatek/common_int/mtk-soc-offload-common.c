@@ -254,7 +254,7 @@ static int mtk_compr_offload_draindone(void)
 	return 0;
 }
 
-int mtk_compr_offload_copy(struct snd_compr_stream *stream, char __user *buf,
+static int mtk_compr_offload_copy(struct snd_compr_stream *stream, char __user *buf,
 			   size_t count)
 {
 	int ret = 0;

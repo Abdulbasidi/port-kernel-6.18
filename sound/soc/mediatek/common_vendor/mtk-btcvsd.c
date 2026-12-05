@@ -430,7 +430,7 @@ static int mtk_btcvsd_read_from_bt(struct mtk_btcvsd_snd *bt,
 	return 0;
 }
 
-int mtk_btcvsd_write_to_bt(struct mtk_btcvsd_snd *bt,
+static int mtk_btcvsd_write_to_bt(struct mtk_btcvsd_snd *bt,
 			   enum bt_sco_packet_len packet_type,
 			   unsigned int packet_length,
 			   unsigned int packet_num,
@@ -745,7 +745,7 @@ static int wait_for_bt_irq(struct mtk_btcvsd_snd *bt,
 	return 0;
 }
 
-ssize_t mtk_btcvsd_snd_read(struct mtk_btcvsd_snd *bt,
+static ssize_t mtk_btcvsd_snd_read(struct mtk_btcvsd_snd *bt,
 			    struct iov_iter *buf,
 			    size_t count)
 {
@@ -825,7 +825,7 @@ ssize_t mtk_btcvsd_snd_read(struct mtk_btcvsd_snd *bt,
 	return read_count;
 }
 
-ssize_t mtk_btcvsd_snd_write(struct mtk_btcvsd_snd *bt,
+static ssize_t mtk_btcvsd_snd_write(struct mtk_btcvsd_snd *bt,
 			     struct iov_iter *buf,
 			     size_t count)
 {
