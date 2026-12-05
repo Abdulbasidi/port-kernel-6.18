@@ -28,7 +28,7 @@ TRACE_EVENT(MMPath,
 	),
 
 	TP_fast_assign(
-		__assign_str(str, string);
+		__assign_str(str);
 	),
 
 	TP_printk("%s", __get_str(str))

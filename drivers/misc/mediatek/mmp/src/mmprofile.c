@@ -8,9 +8,6 @@
 #include <linux/file.h>
 #include <linux/mm.h>
 #include <linux/cdev.h>
-
-/* the ip argument of event_trace_printk() is not needed with trace_printk() */
-#define event_trace_printk(ip, fmt, ...) trace_printk(fmt, ##__VA_ARGS__)
 #include <asm/page.h>
 #include <linux/io.h>
 
