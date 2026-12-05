@@ -1009,7 +1009,6 @@ static struct of_device_id fpc1022_spi_of_match[] = {
 	{}
 };
 #endif
-MODULE_DEVICE_TABLE(of, fpc1022_spi_of_match);
 
 #if 0
 static struct spi_driver spi_driver = {

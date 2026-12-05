@@ -18,6 +18,7 @@
 #include <linux/arch_topology.h>
 #include <linux/pm_wakeup.h>
 #include <linux/pinctrl/consumer.h>
+#include <linux/platform_device.h>
 #include <asm/uaccess.h>
 //#include "cpu_ctrl.h"
 
