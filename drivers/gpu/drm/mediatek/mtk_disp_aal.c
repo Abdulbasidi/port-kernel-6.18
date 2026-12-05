@@ -96,7 +96,9 @@ static atomic_t g_aal_eof_irq = ATOMIC_INIT(0);
 static atomic_t g_aal1_eof_irq = ATOMIC_INIT(0);
 static atomic_t g_aal_first_frame = ATOMIC_INIT(1);
 static atomic_t g_aal1_first_frame = ATOMIC_INIT(1);
+#if defined(CONFIG_MTK_DRE30_SUPPORT)
 static struct workqueue_struct *aal_flip_wq;
+#endif
 static struct workqueue_struct *aal_refresh_wq;
 
 enum AAL_UPDATE_HIST {
@@ -1481,7 +1483,8 @@ int disp_aal_set_param(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	pr_notice("[3]0x%x=0x%x 0x%x=0x%x 0x%x=0x%x 0x%x=0x%x\n", \
 		x1, readl(dre3_va + x1), x2, readl(dre3_va + x2), \
 		x3, readl(dre3_va + x3), x4, readl(dre3_va + x4))
-bool dump_reg(struct mtk_ddp_comp *comp, bool locked)
+#if defined(CONFIG_MTK_DRE30_SUPPORT)
+static bool dump_reg(struct mtk_ddp_comp *comp, bool locked)
 {
 	unsigned long flags = 0;
 	struct mtk_disp_aal *aal_data = comp_to_aal(comp);
@@ -1517,6 +1520,7 @@ bool dump_reg(struct mtk_ddp_comp *comp, bool locked)
 		AALIRQ_LOG("clock lock is locked\n");
 	return dump_success;
 }
+#endif /* CONFIG_MTK_DRE30_SUPPORT */
 
 static bool debug_skip_set_param;
 int mtk_drm_ioctl_aal_set_param(struct drm_device *dev, void *data,
@@ -2900,7 +2904,9 @@ static int mtk_disp_aal_probe(struct platform_device *pdev)
 		mtk_leds_register_notifier(&leds_init_notifier);
 #endif
 
+#if defined(CONFIG_MTK_DRE30_SUPPORT)
 	aal_flip_wq = create_singlethread_workqueue("aal_flip_sram");
+#endif
 	INIT_WORK(&g_aal_data->aal_flip_task, mtk_crtc_user_cmd_work);
 
 	aal_refresh_wq = create_singlethread_workqueue("aal_refresh_trigger");

@@ -900,11 +900,9 @@ int mtk_drm_ioctl_support_color_matrix(struct drm_device *dev, void *data,
 {
 	int ret = 0;
 	struct DISP_COLOR_TRANSFORM *color_transform;
-	bool support_matrix = true;
 	int i;
 
 	if (data == NULL) {
-		support_matrix = false;
 		ret = -EFAULT;
 		DDPINFO("unsupported matrix");
 		return ret;
@@ -928,13 +926,11 @@ int mtk_drm_ioctl_support_color_matrix(struct drm_device *dev, void *data,
 					color_transform->matrix[i][2],
 					color_transform->matrix[i][3]);
 			}
-			support_matrix = false;
 			ret = -EFAULT;
 			return ret;
 		}
 	}
-	if (support_matrix)
-		ret = 0; //Zero: support color matrix.
+	/* ret is still zero here: color matrix supported */
 #else
 	// 3x3 support
 	for (i = 0 ; i < 3; i++) {

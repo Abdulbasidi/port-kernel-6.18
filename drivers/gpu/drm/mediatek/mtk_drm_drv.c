@@ -100,10 +100,7 @@ struct lcm_fps_ctx_t lcm_fps_ctx[MAX_CRTC];
 static int manual_shift;
 static bool no_shift;
 
-int mtk_drm_ioctl_set_dither_param(struct drm_device *dev, void *data,
-	struct drm_file *file_priv);
-
-int mtk_atoi(const char *str)
+static int mtk_atoi(const char *str)
 {
 	int len = strlen(str);
 	int num = 0, i = 0;

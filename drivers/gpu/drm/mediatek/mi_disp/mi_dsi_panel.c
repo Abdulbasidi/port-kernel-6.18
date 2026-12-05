@@ -1021,12 +1021,7 @@ ssize_t  led_i2c_reg_read(struct mtk_dsi *dsi, char *buf)
 	int i = 0;
 	ssize_t count = 0;
 
-	struct mtk_ddp_comp *comp =  NULL;
-	struct mtk_panel_ext *panel_ext = NULL;
-
 	pr_debug("%s +\n", __func__);
-	comp = &dsi->ddp_comp;
-	panel_ext = mtk_dsi_get_panel_ext(comp);
 
 	if (lcm_led_i2c_read_write.read_enable) {
 		for (i = 0; i < lcm_led_i2c_read_write.read_count; i++) {
@@ -1328,12 +1323,12 @@ EXPORT_SYMBOL(mi_dsi_panel_tigger_dimming_work);
 int mi_dsi_panel_set_disp_param(struct mtk_dsi *dsi, struct disp_feature_ctl *ctl)
 {
 	int rc = 0;
-	bool need_lock = false;
 	struct mtk_ddp_comp *comp =  NULL;
 	struct mtk_panel_ext *panel_ext = NULL;
-	struct drm_panel *panel = NULL;
 	struct mi_dsi_panel_cfg *mi_cfg = NULL;
+#ifndef CONFIG_DRM_PANEL_M16_42_0D_0A_DSC_VDO
 	struct mtk_drm_private *private = NULL;
+#endif
 
 	if (!dsi || !ctl) {
 		pr_err("NULL dsi or ctl\n");
@@ -1342,7 +1337,6 @@ int mi_dsi_panel_set_disp_param(struct mtk_dsi *dsi, struct disp_feature_ctl *ct
 
 	comp = &dsi->ddp_comp;
 	panel_ext = mtk_dsi_get_panel_ext(comp);
-	panel = dsi->panel;
 
 	DISP_TIME_INFO("panel feature: %s, value: %d\n",
 		get_disp_feature_id_name(ctl->feature_id), ctl->feature_val);
@@ -1359,8 +1353,10 @@ int mi_dsi_panel_set_disp_param(struct mtk_dsi *dsi, struct disp_feature_ctl *ct
 
 	mi_cfg = &dsi->mi_cfg;
 
+#ifndef CONFIG_DRM_PANEL_M16_42_0D_0A_DSC_VDO
 	if (dsi->encoder.crtc && dsi->encoder.crtc->dev && dsi->encoder.crtc->dev->dev_private)
 		private = dsi->encoder.crtc->dev->dev_private;
+#endif
 
 	mutex_lock(&dsi->dsi_lock);
 	switch (ctl->feature_id) {
@@ -1487,9 +1483,10 @@ int mi_dsi_panel_set_disp_param(struct mtk_dsi *dsi, struct disp_feature_ctl *ct
 		DISP_DEBUG("DC mode state:%d\n", ctl->feature_val);
 		if (ctl->feature_val == FEATURE_ON){
 			panel_ext->funcs->panel_set_dc(dsi->panel, true);
-			need_lock = true;
 #if IS_ENABLED(CONFIG_DRM_PANEL_L11_38_0A_0A_DSC_CMD) || IS_ENABLED(CONFIG_DRM_PANEL_L11A_38_0A_0A_DSC_CMD) || IS_ENABLED(CONFIG_DRM_PANEL_L2M_38_0A_0A_DSC_CMD)
 #ifdef CONFIG_MI_DISP_SILKY_BRIGHTNESS_CRC
+			bool need_lock = true;
+
 			mtk_ddp_comp_io_cmd(comp, NULL, MI_RESTORE_CRC_LEVEL, &need_lock);
 			mtk_ddp_comp_io_cmd(comp, NULL, SET_DC_SYNC_TE_MODE_ON, NULL);
 #endif

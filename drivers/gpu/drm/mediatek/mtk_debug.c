@@ -1956,7 +1956,7 @@ static void process_dbg_opt(const char *opt)
 		mtk_crtc_lcm_ATA(crtc);
 	} else if (strncmp(opt, "path_switch:", 11) == 0) {
 		struct drm_crtc *crtc;
-		int path_sel, ret;
+		int path_sel;
 
 		crtc = list_first_entry(&(drm_dev)->mode_config.crtc_list,
 					typeof(*crtc), head);
@@ -1965,7 +1965,7 @@ static void process_dbg_opt(const char *opt)
 			DDPPR_ERR("find crtc fail\n");
 			return;
 		}
-		ret = sscanf(opt, "path_switch:%d\n", &path_sel);
+		sscanf(opt, "path_switch:%d\n", &path_sel);
 		mtk_crtc_path_switch(crtc, path_sel, 1);
 	} else if (strncmp(opt, "enable_idlemgr:", 15) == 0) {
 		char *p = (char *)opt + 15;
@@ -2790,29 +2790,28 @@ void disp_dbg_probe(void)
 {
 #if IS_ENABLED(CONFIG_DEBUG_FS)
 	struct dentry *d_folder;
-	struct dentry *d_file;
 
 	mtkfb_dbgfs = debugfs_create_file("mtkfb", S_IFREG | 0444, NULL,
 					  NULL, &debugfs_fops);
 
 	d_folder = debugfs_create_dir("displowpower", NULL);
 	if (d_folder) {
-		d_file = debugfs_create_file("idletime", S_IFREG | 0644,
-					     d_folder, NULL,
-					     &idletime_debugfs_fops);
+		debugfs_create_file("idletime", S_IFREG | 0644,
+				    d_folder, NULL,
+				    &idletime_debugfs_fops);
 	}
 
 	d_folder = debugfs_create_dir("mtkfb_debug", NULL);
 	if (d_folder) {
-		d_file = debugfs_create_file("disp_met", S_IFREG | 0644,
-					     d_folder, NULL,
-					     &disp_met_debugfs_fops);
+		debugfs_create_file("disp_met", S_IFREG | 0644,
+				    d_folder, NULL,
+				    &disp_met_debugfs_fops);
 	}
 	if (d_folder) {
-		d_file = debugfs_create_file("disp_lfr_dbg",
+		debugfs_create_file("disp_lfr_dbg",
 			S_IFREG | 0644, d_folder, NULL,
 			&disp_lfr_dbg_debugfs_fops);
-		d_file = debugfs_create_file("disp_lfr_params",
+		debugfs_create_file("disp_lfr_params",
 			S_IFREG | 0644, d_folder, NULL,
 			&disp_lfr_params_debugfs_fops);
 	}

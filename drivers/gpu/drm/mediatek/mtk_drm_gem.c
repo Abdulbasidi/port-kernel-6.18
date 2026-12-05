@@ -635,8 +635,8 @@ mtk_gem_prime_import(struct drm_device *dev, struct dma_buf *dma_buf)
 {
 	struct mtk_drm_private *priv = dev->dev_private;
 	struct drm_gem_object *obj;
-	struct mtk_drm_gem_obj *mtk_gem;// = to_mtk_gem_obj(obj);
 #if defined(CONFIG_MTK_IOMMU_V2)
+	struct mtk_drm_gem_obj *mtk_gem;
 	struct ion_client *client;
 	struct ion_handle *handle;
 
@@ -664,8 +664,8 @@ mtk_gem_prime_import(struct drm_device *dev, struct dma_buf *dma_buf)
 	if (IS_ERR(obj))
 		return obj;
 
-	mtk_gem = to_mtk_gem_obj(obj);
 #if defined(CONFIG_MTK_IOMMU_V2)
+	mtk_gem = to_mtk_gem_obj(obj);
 	mtk_gem->handle = handle;
 
 	DDPDBG("%s:%d client:0x%p, handle=0x%p obj:0x%p, gem:0x%p -\n",

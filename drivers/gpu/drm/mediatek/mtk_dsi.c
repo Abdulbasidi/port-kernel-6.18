@@ -71,7 +71,6 @@
 /* ********** bridge ic ***************** */
 #ifdef CONFIG_MTK_MT6382_BDG
 #include "mtk_disp_bdg.h"
-#include "mtk_dsi.h"
 #include "mtk_reg_disp_bdg.h"
 #endif
 /* ************end bridge ic ************* */
@@ -5550,7 +5549,6 @@ int mtk_mipi_dsi_read_gce(struct mtk_dsi *dsi,
 	struct mipi_dsi_msg msg;
 	struct mtk_ddp_comp *comp = &dsi->ddp_comp;
 	struct cmdq_pkt *cmdq_handle, *cmdq_handle2;
-	int ret = 0;
 	struct DSI_RX_DATA_REG read_data0 = {0, 0, 0, 0};
 	struct DSI_RX_DATA_REG read_data1 = {0, 0, 0, 0};
 	struct DSI_RX_DATA_REG read_data2 = {0, 0, 0, 0};
@@ -5682,7 +5680,6 @@ int mtk_mipi_dsi_read_gce(struct mtk_dsi *dsi,
 	mtk_dsi_clear_rxrd_irq(dsi);
 
 	if (read_ddic_chk_sta == 0xff) {
-		ret = -EINVAL;
 		/* CMD mode error handle */
 		if (dsi_mode == 0) {
 			/* TODO: set ESD_EOF event through CPU is better */
@@ -8616,7 +8613,6 @@ static int mi_mtk_mipi_dsi_read_gce(struct mtk_dsi *dsi,
 	struct mipi_dsi_msg msg;
 	struct mtk_ddp_comp *comp = &dsi->ddp_comp;
 	struct cmdq_pkt *cmdq_handle, *cmdq_handle2;
-	int ret = 0;
 	struct DSI_RX_DATA_REG read_data0 = {0, 0, 0, 0};
 	struct DSI_RX_DATA_REG read_data1 = {0, 0, 0, 0};
 	struct DSI_RX_DATA_REG read_data2 = {0, 0, 0, 0};
@@ -8744,7 +8740,6 @@ static int mi_mtk_mipi_dsi_read_gce(struct mtk_dsi *dsi,
 	mtk_dsi_clear_rxrd_irq(dsi);
 
 	if (read_ddic_chk_sta == 0xff) {
-		ret = -EINVAL;
 		/* CMD mode error handle */
 		if (dsi_mode == 0) {
 			/* TODO: set ESD_EOF event through CPU is better */

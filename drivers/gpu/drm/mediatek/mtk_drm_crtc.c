@@ -907,7 +907,6 @@ int mtk_drm_aod_setbacklight(struct drm_crtc *crtc, unsigned int level)
 	struct mtk_ddp_comp *output_comp, *comp;
 	struct cmdq_pkt *cmdq_handle;
 	bool is_frame_mode;
-	struct cmdq_client *client;
 	int i, j;
 	struct mtk_crtc_state *crtc_state;
 
@@ -934,7 +933,6 @@ int mtk_drm_aod_setbacklight(struct drm_crtc *crtc, unsigned int level)
 		return -ENODEV;
 	}
 
-	client = mtk_crtc->gce_obj.client[CLIENT_CFG];
 	if (!mtk_crtc->enabled) {
 		/* 1. power on mtcmos */
 		mtk_drm_top_clk_prepare_enable(crtc->dev);
@@ -3763,7 +3761,6 @@ static void mtk_crtc_comp_trigger(struct mtk_drm_crtc *mtk_crtc,
 
 int mtk_crtc_comp_is_busy(struct mtk_drm_crtc *mtk_crtc)
 {
-	int ret = 0;
 	int i, j;
 	struct mtk_ddp_comp *comp;
 
@@ -4004,7 +4001,7 @@ void mtk_crtc_start_trig_loop(struct drm_crtc *crtc)
 		}
 	}
 	cmdq_pkt_finalize_loop(cmdq_handle);
-	ret = cmdq_pkt_flush_async(cmdq_handle, trig_done_cb, (void *)crtc_id);
+	cmdq_pkt_flush_async(cmdq_handle, trig_done_cb, (void *)crtc_id);
 
 	mtk_crtc_clear_wait_event(crtc);
 }
@@ -7128,67 +7125,65 @@ static void mtk_crtc_get_output_comp_name(struct mtk_drm_crtc *mtk_crtc,
 static void mtk_crtc_get_event_name(struct mtk_drm_crtc *mtk_crtc, char *buf,
 				    int buf_len, int event_id)
 {
-	int crtc_id, len;
 	char output_comp[20];
 
 	/* TODO: remove hardcode comp event */
-	crtc_id = drm_crtc_index(&mtk_crtc->base);
 	switch (event_id) {
 	case EVENT_STREAM_DIRTY:
-		len = snprintf(buf, buf_len, "disp_token_stream_dirty%d",
+		snprintf(buf, buf_len, "disp_token_stream_dirty%d",
 			       drm_crtc_index(&mtk_crtc->base));
 		break;
 #if defined(CONFIG_MACH_MT6873) || defined(CONFIG_MACH_MT6853) || \
 	defined(CONFIG_MACH_MT6833)
 	case EVENT_SYNC_TOKEN_SODI:
-		len = snprintf(buf, buf_len, "disp_token_sodi%d",
+		snprintf(buf, buf_len, "disp_token_sodi%d",
 			       drm_crtc_index(&mtk_crtc->base));
 		break;
 #endif
 	case EVENT_STREAM_EOF:
-		len = snprintf(buf, buf_len, "disp_token_stream_eof%d",
+		snprintf(buf, buf_len, "disp_token_stream_eof%d",
 			       drm_crtc_index(&mtk_crtc->base));
 		break;
 	case EVENT_VDO_EOF:
-		len = snprintf(buf, buf_len, "disp_mutex%d_eof",
+		snprintf(buf, buf_len, "disp_mutex%d_eof",
 			       drm_crtc_index(&mtk_crtc->base));
 		break;
 	case EVENT_CMD_EOF:
 		mtk_crtc_get_output_comp_name(mtk_crtc, output_comp,
 					      sizeof(output_comp));
-		len = snprintf(buf, buf_len, "disp_%s_eof", output_comp);
+		snprintf(buf, buf_len, "disp_%s_eof", output_comp);
 		break;
 	case EVENT_TE:
 		mtk_crtc_get_output_comp_name(mtk_crtc, output_comp,
 					      sizeof(output_comp));
-		len = snprintf(buf, buf_len, "disp_wait_%s_te", output_comp);
+		snprintf(buf, buf_len, "disp_wait_%s_te", output_comp);
 		break;
 	case EVENT_ESD_EOF:
-		len = snprintf(buf, buf_len, "disp_token_esd_eof%d",
+		snprintf(buf, buf_len, "disp_token_esd_eof%d",
 			       drm_crtc_index(&mtk_crtc->base));
 		break;
 	case EVENT_RDMA0_EOF:
-		len = snprintf(buf, buf_len, "disp_rdma0_eof%d",
+		snprintf(buf, buf_len, "disp_rdma0_eof%d",
 			       drm_crtc_index(&mtk_crtc->base));
 		break;
 	case EVENT_WDMA0_EOF:
-		len = snprintf(buf, buf_len, "disp_wdma0_eof%d",
+		snprintf(buf, buf_len, "disp_wdma0_eof%d",
 			       drm_crtc_index(&mtk_crtc->base));
 		break;
 	case EVENT_WDMA1_EOF:
-		len = snprintf(buf, buf_len, "disp_wdma1_eof%d",
+		snprintf(buf, buf_len, "disp_wdma1_eof%d",
 				   drm_crtc_index(&mtk_crtc->base));
 		break;
 	case EVENT_STREAM_BLOCK:
-		len = snprintf(buf, buf_len, "disp_token_stream_block%d",
+		snprintf(buf, buf_len, "disp_token_stream_block%d",
 			       drm_crtc_index(&mtk_crtc->base));
 		break;
 	case EVENT_CABC_EOF:
-		len = snprintf(buf, buf_len, "disp_token_cabc_eof%d",
+		snprintf(buf, buf_len, "disp_token_cabc_eof%d",
 					drm_crtc_index(&mtk_crtc->base));
 		break;
 	case EVENT_DSI0_SOF:
-		len = snprintf(buf, buf_len, "disp_dsi0_sof%d",
+		snprintf(buf, buf_len, "disp_dsi0_sof%d",
 			       drm_crtc_index(&mtk_crtc->base));
 		break;
 	default:

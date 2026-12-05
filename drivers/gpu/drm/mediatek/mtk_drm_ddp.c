@@ -6142,7 +6142,6 @@ static void mtk_ddp_ext_insert_dual_pipe_MT6885(struct mtk_drm_crtc *mtk_crtc,
 	writel_relaxed(reg, config_regs + addr);
 
 	/*OVL3 Ultra/pre ultra from RDMA setting,  "00"RDMA4;"01"RDMA5*/
-	shift = REG_FLD_SHIFT(FLD_OVL3_2L_ULTRA_SEL);
 	addr = DISP_REG_CONFIG_MMSYS_MISC;
 	reg = readl_relaxed(config_regs + addr) & ~(0x0 << shift);
 	writel_relaxed(reg | (0x5 << shift), config_regs + addr);
@@ -6167,7 +6166,7 @@ static void mtk_ddp_ext_insert_dual_pipe_MT6885(struct mtk_drm_crtc *mtk_crtc,
 
 void mtk_ddp_dual_pipe_dump(struct mtk_drm_crtc *mtk_crtc)
 {
-	unsigned int addr, shift, reg;
+	unsigned int addr, reg;
 	void __iomem *config_regs = mtk_crtc->config_regs;
 
 	DDPDUMP("%s\n", __func__);
