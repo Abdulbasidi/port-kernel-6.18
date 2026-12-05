@@ -56,6 +56,8 @@ obj-$(CONFIG_MTK_ECCCI_DRIVER) += eccci/
 obj-$(CONFIG_MTK_EMI_BWL)	+= emi_bwl/
 obj-$(CONFIG_MTK_EMI_MPU) += emi_mpu/
 obj-y += mmp/
+obj-$(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM) += trusted_mem/
+obj-$(CONFIG_MTK_ENABLE_GENIEZONE) += geniezone/
 obj-$(CONFIG_MEDIATEK_CPUFREQ_DEBUG_LITE) += cpufreq_lite/
 obj-$(CONFIG_MTK_CMDQ_MBOX_EXT) += cmdq/
 obj-$(CONFIG_MTK_CMDQ_MBOX_EXT) += mdp/
@@ -114,6 +116,7 @@ obj-$(CONFIG_MTK_LEGACY_THERMAL) += thermal/
 #obj-$(CONFIG_THERMAL) += thermalv1/
 obj-$(CONFIG_MTK_PLAT_SRAM_FLAG) += debug_latch/
 obj-$(CONFIG_MTK_DEBUG_TRACER)	+= debug_tracer/
+obj-$(CONFIG_MEDIATEK_CACHE_API) += cache/
 
 ifneq ($(CONFIG_MTK_BASE_POWER), y)
 obj-$(CONFIG_MTK_STATIC_POWER) += leakage_table_v2/
