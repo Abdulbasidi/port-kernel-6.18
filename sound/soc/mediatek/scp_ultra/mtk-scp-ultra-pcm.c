@@ -108,6 +108,7 @@ static void scp_ultra_pcm_dev_remove(struct platform_device *pdev)
 
 static const struct of_device_id scp_ultra_pcm_dt_match[] = {
 	{ .compatible = "mediatek,snd_scp_ultra", },
+	{},
 };
 MODULE_DEVICE_TABLE(of, scp_ultra_pcm_dt_match);
 
