@@ -23,6 +23,7 @@
 
 #include <linux/suspend.h>
 #include <linux/arm-smccc.h> /* for Kernel Native SMC API */
+#include <linux/vmalloc.h>
 #include <mt-plat/mtk_secure_api.h> /* for SMC ID table */
 #include <mt6853-afe-common.h>
 
