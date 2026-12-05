@@ -37,3 +37,4 @@ obj-$(CONFIG_MTK_REGULATOR_COUPLER) += mtk-regulator-coupler.o
 
 # vendor sources do not declare all of their exported helpers
 ccflags-y += -Wno-missing-prototypes
+ccflags-y += -Wno-unused-label -Wno-unused-function

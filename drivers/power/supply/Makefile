@@ -146,3 +146,5 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/typec/tcpc/inc
 ccflags-y += -I$(srctree)/drivers/power/supply/mediatek/misc
 subdir-ccflags-y += -Wno-unused-but-set-parameter -Wno-ignored-qualifiers
 ccflags-y += -Wno-unused-but-set-parameter -Wno-ignored-qualifiers
+subdir-ccflags-y += -include linux/mtk_compat.h
+ccflags-y += -include linux/mtk_compat.h

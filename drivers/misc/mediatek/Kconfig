@@ -1,4 +1,5 @@
 source "drivers/misc/mediatek/Kconfig.default"
+source "drivers/misc/mediatek/usb20/Kconfig"
 
 config MTK_PLATFORM
 	string "MTK platform name"
@@ -33,6 +34,8 @@ config MTK_LM_MODE
 	  If you are not sure about this, set n
 
 menu "Storage"
+source "drivers/misc/mediatek/blocktag/Kconfig"
+source "drivers/misc/mediatek/pidmap/Kconfig"
 endmenu # Storage
 
 menu "Power, PMIC, Battery & Low Power"
@@ -84,6 +87,7 @@ config MTK_CLKBUF_NFC
 	  this config is not set, XO_NFC will be disabled when
 	  driver is probed.
 
+source "drivers/misc/mediatek/dcm/Kconfig"
 
 config MTK_QOS_FRAMEWORK
 	tristate "MTK QOS FRAMEWORK"
@@ -210,8 +214,11 @@ config MTK_UNIFY_POWER
 	  If unsure, say Y.
 
 source "drivers/misc/mediatek/lpm/Kconfig"
+source "drivers/misc/mediatek/ppm_v3/Kconfig"
+source "drivers/misc/mediatek/cpufreq_v2/Kconfig"
 source "drivers/misc/mediatek/base/power/Kconfig"
 source "drivers/misc/mediatek/pmic/Kconfig"
+source "drivers/misc/mediatek/pmic_wrap/Kconfig"
 
 endmenu # Power
 
@@ -287,8 +294,20 @@ config MTK_MT6382_BDG
 	  Normal project will disable it first
 	  If you are not sure about this, do not set it to y
 
+source "drivers/misc/mediatek/videocodec/Kconfig"
 source "drivers/misc/mediatek/mmp/Kconfig"
+source "drivers/misc/mediatek/lcm/Kconfig"
+source "drivers/misc/mediatek/sync/Kconfig"
+source "drivers/misc/mediatek/video/Kconfig"
+source "drivers/misc/mediatek/vdec_fmt/Kconfig"
+source "drivers/misc/mediatek/iommu/Kconfig"
+source "drivers/misc/mediatek/m4u/Kconfig"
+source "drivers/misc/mediatek/pseudo_m4u/Kconfig"
+source "drivers/misc/mediatek/flashlight/Kconfig"
+source "drivers/misc/mediatek/flashlight/richtek/Kconfig"
+source "drivers/misc/mediatek/cmdq/Kconfig"
 source "drivers/misc/mediatek/smi/Kconfig"
+source "drivers/misc/mediatek/jpeg/Kconfig"
 endmenu # MultiMedia
 
 menu "Sensors"
@@ -331,6 +350,16 @@ endmenu # Security
 menu "Other Peripherals"
 source "drivers/misc/mediatek/extcon/Kconfig"
 source "drivers/misc/mediatek/typec/Kconfig"
+source "drivers/misc/mediatek/leds/Kconfig"
+source "drivers/misc/mediatek/gate_ic/Kconfig"
+source "drivers/misc/mediatek/irtx/Kconfig"
+source "drivers/misc/mediatek/pwm/Kconfig"
+source "drivers/misc/mediatek/uart/Kconfig"
+source "drivers/misc/mediatek/auxadc/Kconfig"
+source "drivers/misc/mediatek/rtc/Kconfig"
+source "drivers/misc/mediatek/ccci_util/Kconfig"
+source "drivers/misc/mediatek/ccmni/Kconfig"
+source "drivers/misc/mediatek/eccci/Kconfig"
 endmenu # Other Peripheral
 
 menu "Memory"
@@ -409,6 +438,7 @@ config MTK_PERFORMANCE_MODULE
 	  Select "y" if you want to enable performance features.
 	  Select "n" if unsure.
 
+source "drivers/misc/mediatek/perf_common/Kconfig"
 endmenu # PPT
 
 menu "TinySys"
@@ -482,11 +512,32 @@ config MTK_MT6382_BDG
 	  Normal project will disable it first
 	  If you are not sure about this, do not set it to y
 
+source "drivers/misc/mediatek/met_drv/Kconfig"
+source "drivers/misc/mediatek/mtprof/Kconfig"
+source "drivers/misc/mediatek/slbc/Kconfig"
+source "drivers/misc/mediatek/cm_mgr/Kconfig"
 source "drivers/misc/mediatek/dramc/Kconfig"
 source "drivers/misc/mediatek/emi/Kconfig"
+source "drivers/misc/mediatek/vibrator/Kconfig"
+source "drivers/misc/mediatek/emi_bwl/Kconfig"
+source "drivers/misc/mediatek/emi_mpu/Kconfig"
+source "drivers/misc/mediatek/systracker/Kconfig"
+source "drivers/misc/mediatek/thermal/Kconfig"
+source "drivers/misc/mediatek/debug_latch/Kconfig"
+source "drivers/misc/mediatek/debug_tracer/Kconfig"
+source "drivers/misc/mediatek/mtprintk/Kconfig"
+source "drivers/misc/mediatek/subpmic/Kconfig"
 source "drivers/misc/mediatek/mcupm/Kconfig"
+source "drivers/misc/mediatek/rt-regmap/Kconfig"
+source "drivers/misc/mediatek/selinux_warning/Kconfig"
+source "drivers/misc/mediatek/log_store/Kconfig"
+source "drivers/misc/mediatek/dfd/Kconfig"
 source "drivers/misc/mediatek/dbgtop/Kconfig"
+source "drivers/misc/mediatek/sda/Kconfig"
+source "drivers/misc/mediatek/freqhopping/Kconfig"
 endmenu # Debug
 
 menu "Misc"
+source "drivers/misc/mediatek/ext_gic/Kconfig"
+source "drivers/misc/mediatek/cirq/Kconfig"
 endmenu # Misc
