@@ -1099,7 +1099,6 @@ static const struct file_operations mtk_ion_fops = {
 #ifdef CONFIG_COMPAT
 	.compat_ioctl = mtk_ion_compat_ioctl,
 #endif
-	.llseek = no_llseek,
 };
 
 static int mtk_ion_compat_probe(struct platform_device *pdev)
@@ -1141,9 +1140,7 @@ static int mtk_ion_compat_probe(struct platform_device *pdev)
 	ret = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(34));
 	if (ret)
 		return dev_err_probe(dev, ret, "failed to set 34-bit DMA mask\n");
-	ret = dma_set_max_seg_size(dev, UINT_MAX);
-	if (ret)
-		return dev_err_probe(dev, ret, "failed to set DMA segment size\n");
+	dma_set_max_seg_size(dev, UINT_MAX);
 
 	domain = iommu_get_domain_for_dev(dev);
 	if (!domain)
@@ -1219,7 +1216,7 @@ MODULE_DEVICE_TABLE(of, mtk_ion_compat_of_match);
 
 static struct platform_driver mtk_ion_compat_driver = {
 	.probe = mtk_ion_compat_probe,
-	.remove_new = mtk_ion_compat_remove,
+	.remove = mtk_ion_compat_remove,
 	.driver = {
 		.name = "mt6877-ion-compat",
 		.of_match_table = mtk_ion_compat_of_match,
@@ -1240,9 +1237,7 @@ static int mtk_ion_video_probe(struct platform_device *pdev)
 	ret = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(34));
 	if (ret)
 		return ret;
-	ret = dma_set_max_seg_size(dev, UINT_MAX);
-	if (ret)
-		return ret;
+	dma_set_max_seg_size(dev, UINT_MAX);
 	ret = mtk_ion_check_aperture(dev, MTK_VIDEO_IOVA_BASE,
 				     MTK_VIDEO_IOVA_END);
 	if (ret)
@@ -1267,7 +1262,7 @@ MODULE_DEVICE_TABLE(of, mtk_ion_video_of_match);
 
 static struct platform_driver mtk_ion_video_driver = {
 	.probe = mtk_ion_video_probe,
-	.remove_new = mtk_ion_video_remove,
+	.remove = mtk_ion_video_remove,
 	.driver = {
 		.name = "mt6877-ion-video",
 		.of_match_table = mtk_ion_video_of_match,
@@ -1296,5 +1291,5 @@ module_exit(mtk_ion_exit);
 
 MODULE_DESCRIPTION("MediaTek legacy ION external DMA-BUF compatibility");
 MODULE_LICENSE("GPL");
-MODULE_IMPORT_NS(ANDROID_GKI_VFS_EXPORT_ONLY);
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("ANDROID_GKI_VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
+MODULE_IMPORT_NS("DMA_BUF");
