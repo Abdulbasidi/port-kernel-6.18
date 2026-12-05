@@ -692,3 +692,9 @@ source "drivers/misc/mediatek/Kconfig"
 
 source "drivers/misc/mediatek/pmic/mt6360/Kconfig"
 endmenu
+
+config SIMTRAY_STATUS
+	tristate "Xiaomi SIM tray status"
+	default n
+	help
+	  Say Y here to support SIM tray GPIO detection.
