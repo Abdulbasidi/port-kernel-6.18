@@ -628,7 +628,7 @@ static int ucs1002_probe(struct i2c_client *client)
 	info->regulator_descriptor->enable_is_inverted = !(regval & F_SEL_PIN);
 
 	regulator_config.dev = dev;
-	regulator_config.of_node = dev->of_node;
+	regulator_config.fwnode = of_fwnode_handle(dev->of_node);
 	regulator_config.regmap = info->regmap;
 	regulator_config.driver_data = info;
 
