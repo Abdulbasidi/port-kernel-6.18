@@ -970,7 +970,7 @@ static int mtk_jpeg_qbuf(struct file *file, void *priv, struct v4l2_buffer *buf)
 	if (!vq)
 		return -EINVAL;
 
-	if (buf->index >= vq->num_buffers) {
+	if (buf->index >= vb2_get_num_buffers(vq)) {
 		dev_err(ctx->jpeg->dev, "buffer index out of range\n");
 		return -EINVAL;
 	}
