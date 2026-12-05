@@ -239,7 +239,7 @@ static int kpd_open(struct input_dev *dev)
 	return 0;
 }
 
-void kpd_get_dts_info(struct device_node *node)
+static void kpd_get_dts_info(struct device_node *node)
 {
 	int32_t ret;
 

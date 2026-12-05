@@ -255,7 +255,7 @@ static int aw86907_i2c_writes(struct aw86907 *aw86907,
 	return ret;
 }
 
-int aw86907_i2c_reads(struct aw86907 *aw86907, unsigned char reg_addr,
+static int aw86907_i2c_reads(struct aw86907 *aw86907, unsigned char reg_addr,
 		      unsigned char *buf, unsigned int len)
 {
 	int ret;

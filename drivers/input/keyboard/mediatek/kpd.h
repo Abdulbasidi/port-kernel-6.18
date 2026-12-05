@@ -46,6 +46,8 @@ struct keypad_dts_data {
 
 extern struct keypad_dts_data kpd_dts_data;
 extern int kpd_klog_en;
+void kpd_pwrkey_pmic_handler(unsigned long pressed);
+void kpd_pmic_rstkey_handler(unsigned long pressed);
 #ifdef CONFIG_LONG_PRESS_MODE_EN
 extern atomic_t vol_down_long_press_flag;
 #endif

@@ -2697,7 +2697,7 @@ static const struct proc_ops tpdbg_proc_operations = {
 	.proc_release = tpdbg_release,
 };
 
-int fts_proc_init(void)
+static int fts_proc_init(void)
 {
 	struct proc_dir_entry *entry;
 
@@ -2714,7 +2714,7 @@ int fts_proc_init(void)
 	return 0;
 }
 
-void fts_proc_remove(void)
+static void fts_proc_remove(void)
 {
 	remove_proc_entry("switch_state", touch_debug);
 	remove_proc_entry("tp_debug", NULL);

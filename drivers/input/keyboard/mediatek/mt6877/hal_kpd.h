@@ -44,6 +44,7 @@ void kpd_pwrkey_handler_hal(unsigned long data);
 void mt_eint_register(void);
 void kpd_enable(int enable);
 void kpd_double_key_enable(int en);
+bool ConditionEnterSuspend(void);
 
 #define KPD_NUM_MEMS	5
 #define KPD_MEM5_BITS	8
