@@ -16,7 +16,9 @@ MTK_PLATFORM := mt6877
 endif
 endif
 
-ifneq ($(wildcard $(LOCAL_PATH)/$(MTK_PLATFORM)/Makefile),)
+# With an empty MTK_PLATFORM (e.g. gki_defconfig) the wildcard would match this
+# Makefile and recurse into "devapc//".
+ifneq ($(and $(MTK_PLATFORM),$(wildcard $(LOCAL_PATH)/$(MTK_PLATFORM)/Makefile)),)
   obj-$(CONFIG_DEVAPC_LEGACY) += $(MTK_PLATFORM)/
 else
   # Core
