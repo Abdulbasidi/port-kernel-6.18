@@ -386,14 +386,14 @@ static int mdla_probe(struct platform_device *pdev)
 
 }
 
-static int mdla_remove(struct platform_device *pdev)
+static void mdla_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
 	int i;
 
 	if (!apusys_power_check())
-		return 0;
+		return;
 
 	mdla_drv_debug("%s start -\n", __func__);
 
@@ -402,7 +402,7 @@ static int mdla_remove(struct platform_device *pdev)
 
 	if (mdla_unregister_power(pdev)) {
 		dev_info(dev, "unregister mdla power fail\n");
-		return -EINVAL;
+		return;
 	}
 
 	mdla_drv_debug("%s unregister power -\n", __func__);
@@ -421,8 +421,6 @@ static int mdla_remove(struct platform_device *pdev)
 	platform_set_drvdata(pdev, NULL);
 
 	mdla_drv_debug("%s done -\n", __func__);
-
-	return 0;
 }
 static const struct of_device_id mdla_of_match[] = {
 	{ .compatible = "mediatek,mdla", },

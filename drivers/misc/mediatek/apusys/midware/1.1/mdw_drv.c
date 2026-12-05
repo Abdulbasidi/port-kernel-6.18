@@ -106,13 +106,12 @@ static int mdw_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mdw_remove(struct platform_device *pdev)
+static void mdw_remove(struct platform_device *pdev)
 {
 	mdw_sysfs_exit();
 	misc_deregister(&mdw_miscdev);
 	mdw_mem_exit();
 	mdw_device = NULL;
-	return 0;
 }
 
 static int mdw_suspend(struct platform_device *pdev, pm_message_t mesg)

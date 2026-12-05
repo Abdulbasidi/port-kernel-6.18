@@ -2009,7 +2009,7 @@ EXIT:
 }
 
 
-static int ccu_remove(struct platform_device *pDev)
+static void ccu_remove(struct platform_device *pDev)
 {
 	/*    struct resource *pRes; */
 
@@ -2049,7 +2049,6 @@ static int ccu_remove(struct platform_device *pDev)
 	class_destroy(ccu_class);
 	ccu_class = NULL;
 	/*  */
-	return 0;
 }
 
 static int ccu_suspend(struct platform_device *pdev,
@@ -2078,13 +2077,11 @@ static int ccu1_probe(struct platform_device *pdev)
 }
 
 
-static int ccu1_remove(struct platform_device *pdev)
+static void ccu1_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
 	pm_runtime_disable(dev);
-
-	return 0;
 }
 
 static int ccu1_suspend(struct platform_device *pdev,

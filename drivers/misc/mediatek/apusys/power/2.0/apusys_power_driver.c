@@ -873,7 +873,7 @@ static int apu_power_resume(struct platform_device *pdev)
 	return 0;
 }
 
-static int apu_power_remove(struct platform_device *pdev)
+static void apu_power_remove(struct platform_device *pdev)
 {
 	apusys_power_debugfs_exit();
 	#ifdef APUPWR_TAG_TP
@@ -893,8 +893,6 @@ static int apu_power_remove(struct platform_device *pdev)
 		kfree(wq);
 		wq = NULL;
 	}
-
-	return 0;
 }
 
 

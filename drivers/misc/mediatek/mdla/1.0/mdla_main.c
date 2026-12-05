@@ -598,7 +598,7 @@ static int mdla_probe(struct platform_device *pdev)
 
 }
 
-static int mdla_remove(struct platform_device *pdev)
+static void mdla_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
@@ -612,8 +612,6 @@ static int mdla_remove(struct platform_device *pdev)
 	iounmap(apu_mdla_gsm_top);
 	mdla_ion_exit();
 	platform_set_drvdata(pdev, NULL);
-
-	return 0;
 }
 static const struct of_device_id mdla_of_match[] = {
 	{ .compatible = "mediatek,mdla", },

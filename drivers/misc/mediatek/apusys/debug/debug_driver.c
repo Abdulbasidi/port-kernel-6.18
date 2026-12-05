@@ -319,10 +319,9 @@ out:
 	return ret;
 }
 
-static int debug_remove(struct platform_device *pdev)
+static void debug_remove(struct platform_device *pdev)
 {
 	apusys_dump_exit(&pdev->dev);
-	return 0;
 }
 
 

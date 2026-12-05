@@ -83,7 +83,7 @@ static int mdla_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mdla_remove(struct platform_device *pdev)
+static void mdla_remove(struct platform_device *pdev)
 {
 	int ret = 0;
 	enum DVFS_USER register_user;
@@ -95,7 +95,7 @@ static int mdla_remove(struct platform_device *pdev)
 	if (strcmp(pdev->dev.of_node->name, "apu_mdla0") == 0)
 		register_user = MDLA0;
 	else
-		return -1;
+		return;
 
 	ret = apu_device_power_off(register_user);
 	if (!ret) {
@@ -104,13 +104,12 @@ static int mdla_remove(struct platform_device *pdev)
 	} else {
 		LOG_ERR("%s power off device %d fail\n",
 						__func__, register_user);
-		return -1;
+		return;
 	}
 
 	apu_power_device_unregister(register_user);
 	LOG_INF("%s unregister power device %d success\n",
 						__func__, register_user);
-	return 0;
 }
 
 static const struct dev_pm_ops mdla_pm_ops = {

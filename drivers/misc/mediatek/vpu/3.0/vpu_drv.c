@@ -1889,7 +1889,7 @@ out:
 }
 
 
-static int vpu_remove(struct platform_device *pDev)
+static void vpu_remove(struct platform_device *pDev)
 {
 	/*    struct resource *pRes;*/
 	int irq_num, i;
@@ -1922,7 +1922,6 @@ static int vpu_remove(struct platform_device *pDev)
 
 	for (i = 0 ; i < MTK_VPU_CORE ; i++)
 		vpu_dmp_exit(i);
-	return 0;
 }
 
 static int vpu_suspend(struct platform_device *pdev, pm_message_t mesg)

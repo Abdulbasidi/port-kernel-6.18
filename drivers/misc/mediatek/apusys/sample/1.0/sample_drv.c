@@ -95,7 +95,7 @@ out:
 	return 0;
 }
 
-static int sample_remove(struct platform_device *pdev)
+static void sample_remove(struct platform_device *pdev)
 {
 	sample_device_destroy();
 
@@ -105,8 +105,6 @@ static int sample_remove(struct platform_device *pdev)
 		sample_cdev = NULL;
 	}
 	unregister_chrdev_region(sample_devt, 1);
-
-	return 0;
 }
 
 static int sample_suspend(struct platform_device *pdev, pm_message_t mesg)

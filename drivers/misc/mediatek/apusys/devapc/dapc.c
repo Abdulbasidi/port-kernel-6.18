@@ -592,7 +592,7 @@ err_allocate:
 	return ret;
 }
 
-static int apusys_devapc_remove(struct platform_device *pdev)
+static void apusys_devapc_remove(struct platform_device *pdev)
 {
 	struct dapc_driver *drv = platform_get_drvdata(pdev);
 
@@ -605,7 +605,6 @@ static int apusys_devapc_remove(struct platform_device *pdev)
 	kfree(drv);
 	dev_dbg(&pdev->dev, "%s -\n", __func__);
 	dapc_drv = NULL;
-	return 0;
 }
 
 static const struct of_device_id apusys_devapc_of_match[] = {

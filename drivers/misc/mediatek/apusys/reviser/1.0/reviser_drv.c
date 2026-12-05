@@ -456,7 +456,7 @@ out:
 	return ret;
 }
 
-static int reviser_remove(struct platform_device *pdev)
+static void reviser_remove(struct platform_device *pdev)
 {
 	struct reviser_dev_info *reviser_device = platform_get_drvdata(pdev);
 
@@ -482,9 +482,6 @@ static int reviser_remove(struct platform_device *pdev)
 	cdev_del(&reviser_device->reviser_cdev);
 
 	unregister_chrdev_region(reviser_device->reviser_devt, 1);
-
-
-	return 0;
 }
 
 static int reviser_suspend(struct platform_device *pdev, pm_message_t mesg)
