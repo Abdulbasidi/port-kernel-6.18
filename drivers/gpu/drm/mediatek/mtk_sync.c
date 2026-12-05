@@ -179,34 +179,12 @@ static bool mtk_sync_timeline_fence_signaled(struct dma_fence *fence)
 {
 	struct sync_timeline *parent = dma_fence_parent(fence);
 
-	return !__dma_fence_is_later(fence->seqno, parent->value, fence->ops);
+	return !__dma_fence_is_later(fence, fence->seqno, parent->value);
 }
 
 static bool mtk_sync_timeline_fence_enable_signaling(struct dma_fence *fence)
 {
 	return true;
-}
-
-static void mtk_sync_timeline_fence_value_str(
-					      struct dma_fence *fence,
-					      char *str,
-					      int size)
-{
-	int r;
-
-	r = snprintf(str, size, "%llu", fence->seqno);
-	if (r < 0) {
-		/* Handle snprintf() error */
-		pr_debug("snprintf error\n");
-	}
-}
-
-static void mtk_sync_timeline_fence_timeline_value_str(struct dma_fence *fence,
-						       char *str, int size)
-{
-	struct sync_timeline *parent = dma_fence_parent(fence);
-
-	snprintf(str, size, "%d", parent->value);
 }
 
 static struct dma_fence_ops mtk_sync_timeline_fence_ops = {
@@ -216,8 +194,6 @@ static struct dma_fence_ops mtk_sync_timeline_fence_ops = {
 	.signaled = mtk_sync_timeline_fence_signaled,
 	.wait = dma_fence_default_wait,
 	.release = mtk_sync_timeline_fence_release,
-	.fence_value_str = mtk_sync_timeline_fence_value_str,
-	.timeline_value_str = mtk_sync_timeline_fence_timeline_value_str,
 };
 
 static int dma_fence_signal_set_time_locked(struct dma_fence *fence,
@@ -309,7 +285,7 @@ static struct sync_timeline *sync_timeline_create(const char *name)
 
 	kref_init(&obj->kref);
 	obj->context = dma_fence_context_alloc(1);
-	strlcpy(obj->name, name, sizeof(obj->name));
+	strscpy(obj->name, name, sizeof(obj->name));
 
 	obj->pt_tree = RB_ROOT;
 	INIT_LIST_HEAD(&obj->pt_list);
