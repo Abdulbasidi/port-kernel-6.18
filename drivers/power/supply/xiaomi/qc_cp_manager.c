@@ -31,6 +31,9 @@
  *
  */
 
+#ifdef pr_fmt
+#undef pr_fmt
+#endif
 #define pr_fmt(fmt)	"[FC2-PM]: %s: " fmt, __func__
 #include <linux/init.h>
 #include <linux/module.h>
