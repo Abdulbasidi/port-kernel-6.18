@@ -3775,7 +3775,6 @@ void mtk_crtc_start_sodi_loop(struct drm_crtc *crtc)
 
 void mtk_crtc_start_trig_loop(struct drm_crtc *crtc)
 {
-	int ret = 0;
 	struct cmdq_pkt *cmdq_handle;
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	unsigned long crtc_id = (unsigned long)drm_crtc_index(crtc);
