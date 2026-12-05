@@ -27,7 +27,7 @@ enum DPREC_LOGGER_PR_TYPE {
 	DPREC_LOGGER_PR_NUM
 };
 
-int mtk_dprec_logger_pr(unsigned int type, char *fmt, ...);
+int __printf(2, 3) mtk_dprec_logger_pr(unsigned int type, char *fmt, ...);
 
 #define DDPINFO(fmt, arg...)                                                   \
 	do {                                                                   \

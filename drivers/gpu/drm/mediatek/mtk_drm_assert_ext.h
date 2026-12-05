@@ -20,6 +20,6 @@ enum DAL_COLOR {
 int DAL_SetScreenColor(enum DAL_COLOR color);
 int DAL_SetColor(unsigned int fgColor, unsigned int bgColor);
 int DAL_Clean(void);
-int DAL_Printf(const char *fmt, ...);
+int __printf(1, 2) DAL_Printf(const char *fmt, ...);
 
 #endif

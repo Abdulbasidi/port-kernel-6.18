@@ -75,7 +75,7 @@ struct disp_log_read {
 struct disp_log *g_disp_log = NULL;
 
 
-static int mi_disp_log_printk_func(struct log_buf *log_buf,
+static int __printf(2, 0) mi_disp_log_printk_func(struct log_buf *log_buf,
 		const char *fmt, va_list args)
 {
 	static char textbuf[256];
@@ -108,7 +108,7 @@ static int mi_disp_log_printk_func(struct log_buf *log_buf,
 	return text_len;
 }
 
-static int mi_disp_log_kenrel_printk(const char *fmt, ...)
+static int __printf(1, 2) mi_disp_log_kenrel_printk(const char *fmt, ...)
 {
 	va_list args;
 	int r;
@@ -129,7 +129,7 @@ static int mi_disp_log_kenrel_printk(const char *fmt, ...)
 	return r;
 }
 
-static int mi_disp_log_user_printk(struct log_buf *log_buf,
+static int __printf(2, 3) mi_disp_log_user_printk(struct log_buf *log_buf,
 		const char *fmt, ...)
 {
 	va_list args;
