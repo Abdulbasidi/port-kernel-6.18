@@ -9,6 +9,7 @@
 #include <imsg_log.h>
 
 #include <linux/vmalloc.h>
+#include <linux/of.h>
 #include <linux/version.h>
 #include <linux/slab.h>
 #include <linux/module.h>
@@ -140,7 +141,7 @@ struct teei_boot_error_item teei_boot_error_items[] = {
 			"TEEI_BOOT_ERROR_LOAD_TA_FAILED" }
 };
 
-char *teei_boot_error_to_string(uint32_t id)
+static char *teei_boot_error_to_string(uint32_t id)
 {
 	int i = 0;
 
@@ -509,7 +510,7 @@ static int __maybe_unused nq_cpu_down_prep(unsigned int cpu)
 }
 #endif /* CONFIG_MICROTRUST_DYNAMIC_CORE */
 
-int t_os_load_image(void)
+static int t_os_load_image(void)
 {
 	int retVal = 0;
 
@@ -561,7 +562,7 @@ static void boot_stage1(unsigned long vfs_addr, unsigned long tlog_addr)
 	cancel_delayed_work_sync(&teei_boot_irq_state_work);
 }
 
-long teei_create_drv_shm(void)
+static long teei_create_drv_shm(void)
 {
 	long retVal = 0;
 
@@ -589,7 +590,7 @@ long teei_create_drv_shm(void)
 	return 0;
 }
 
-long teei_service_init_second(void)
+static long teei_service_init_second(void)
 {
 	IMSG_DEBUG("[%s][%d] begin to create fp buffer!\n",
 						__func__, __LINE__);
@@ -965,7 +966,7 @@ static int teei_client_open(struct inode *inode, struct file *file)
 	return 0;
 }
 
-void show_utdriver_lock_status(void)
+static void show_utdriver_lock_status(void)
 {
 	int retVal = 0;
 
@@ -1056,10 +1057,9 @@ static int teei_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int teei_remove(struct platform_device *pdev)
+static void teei_remove(struct platform_device *pdev)
 {
 	remove_sysfs(pdev);
-	return 0;
 }
 
 static const struct of_device_id teei_of_ids[] = {
@@ -1382,7 +1382,7 @@ static void teei_client_exit(void)
 
 
 MODULE_LICENSE("GPL v2");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_AUTHOR("TEEI <www.microtrust.com>");
 MODULE_DESCRIPTION("TEEI Agent");
 MODULE_VERSION("1.00");
