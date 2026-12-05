@@ -58,12 +58,13 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/apusys/midware/1.1/
 # GKI : MDLA only
 # ------------------------------------------------------------------------------
 
-src=$(srctree)/drivers/misc/mediatek/apusys/mdla
-ccflags-y += -I$(src)/new_arch
+# $(src) is this directory (new_arch). It must not be overridden: kbuild uses it
+# to locate the sources, and the object paths below are relative to it.
+ccflags-y += -I$(src)
 
 obj-y += mdla.o
 
-mdla-objs += $(shell cd $(src) && find new_arch -name "*.c" | sed 's/\.c/\.o/g')
+mdla-objs += $(shell cd $(src) && find . -name "*.c" | sed 's|^\./||; s/\.c$$/.o/')
 
 
 
