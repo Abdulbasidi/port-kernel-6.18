@@ -51,8 +51,8 @@ endif
 # for adding sensor driver
 define add_subdrv
 $(eval subdrv-rpath = $1)
-$(info path: $(srctree)/$(src)/$1/Makefile)
-$(eval include $(srctree)/$(src)/$1/Makefile)
+$(info path: $(src)/$1/Makefile)
+$(eval include $(src)/$1/Makefile)
 endef
 
 define FILTER_DRV
@@ -122,6 +122,11 @@ $(eval $(call add_subdrv,camera_project/$(MTK_SENSOR_PROJECT)/camera_hw))
 endif
 
 subdir-ccflags-y		+= -I$(IMGSENSOR_DRIVER_PATH)/common/$(COMMON_VERSION)/camera_hw
+# #include "regulator/regulator.h" in camera_hw/imgsensor_cfg_table.c must find
+# the vendor header in that directory. -I directories are searched after
+# include/uapi, which has its own regulator/regulator.h, so also add the
+# directory as an -iquote path (searched first for quoted includes).
+subdir-ccflags-y		+= -iquote $(IMGSENSOR_DRIVER_PATH)/common/$(COMMON_VERSION)/camera_hw
 subdir-ccflags-y        += -DNEED_LATE_INITCALL
 
 #seninf
