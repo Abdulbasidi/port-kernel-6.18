@@ -134,7 +134,7 @@ static int kpd_delete_attr(struct device_driver *driver)
 #endif
 /****************************************/
 #ifdef CONFIG_LONG_PRESS_MODE_EN
-void vol_down_long_press(unsigned long pressed)
+static void vol_down_long_press(struct timer_list *t)
 {
 	atomic_set(&vol_down_long_press_flag, 1);
 }
@@ -206,15 +206,12 @@ static void kpd_keymap_handler(struct tasklet_struct *t)
 
 #ifdef CONFIG_LONG_PRESS_MODE_EN
 			if (pressed) {
-				init_timer(&Long_press_key_timer);
+				timer_setup(&Long_press_key_timer,
+					    vol_down_long_press, 0);
 				Long_press_key_timer.expires = jiffies + 5*HZ;
-				Long_press_key_timer.data =
-					(unsigned long)pressed;
-				Long_press_key_timer.function =
-					vol_down_long_press;
 				add_timer(&Long_press_key_timer);
 			} else {
-				del_timer_sync(&Long_press_key_timer);
+				timer_delete_sync(&Long_press_key_timer);
 			}
 			if (!pressed &&
 				atomic_read(&vol_down_long_press_flag)) {
