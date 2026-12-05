@@ -793,7 +793,7 @@ err_no_of_node:
 	return ret;
 }
 
-static int fpc1022_platform_remove(struct platform_device *pldev)
+static void fpc1022_platform_remove(struct platform_device *pldev)
 {
 	struct device *dev = &pldev->dev;
 	struct fpc1022_data *fpc1022 = dev_get_drvdata(dev);
@@ -813,8 +813,6 @@ static int fpc1022_platform_remove(struct platform_device *pldev)
 
 	input_unregister_device(fpc1022->idev);
 	devm_kfree(dev, fpc1022);
-
-	return 0;
 }
 
 static struct of_device_id fpc1022_of_match[] = {

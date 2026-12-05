@@ -1464,7 +1464,7 @@ parse_dt_err:
 	return ret;
 }
 
-static int xiaomi_touch_remove(struct platform_device *pdev)
+static void xiaomi_touch_remove(struct platform_device *pdev)
 {
 	int i;
 
@@ -1507,7 +1507,6 @@ static int xiaomi_touch_remove(struct platform_device *pdev)
 
 	touch_pdata = NULL;
 	mutex_unlock(&xiaomi_touch_dev.mutex);
-	return 0;
 }
 
 static struct platform_driver xiaomi_touch_device_driver = {
