@@ -3393,7 +3393,7 @@ static const char *mtk_cmdq_diag_stage_name(unsigned int stage)
 static void mtk_cmdq_diag_timeout(struct timer_list *timer)
 {
 	struct mtk_cmdq_cb_data *cb_data =
-		from_timer(cb_data, timer, diag_timer);
+		timer_container_of(cb_data, timer, diag_timer);
 	struct drm_crtc *crtc = READ_ONCE(cb_data->crtc);
 	struct task_struct *task = READ_ONCE(cb_data->diag_task);
 	unsigned int stage = READ_ONCE(cb_data->diag_stage);
@@ -3581,7 +3581,7 @@ static void ddp_cmdq_cb(struct cmdq_cb_data data)
 	cmdq_pkt_destroy(cb_data->cmdq_handle);
 	CRTC_MMP_EVENT_END(id, frame_cfg, 0, 0);
 	WRITE_ONCE(cb_data->diag_stage, MTK_CMDQ_DIAG_COMPLETE);
-	del_timer_sync(&cb_data->diag_timer);
+	timer_delete_sync(&cb_data->diag_timer);
 	put_task_struct(cb_data->diag_task);
 	cb_data->diag_task = NULL;
 	kfree(cb_data);
@@ -6882,7 +6882,7 @@ static void mtk_drm_crtc_atomic_flush(struct drm_crtc *crtc, struct drm_atomic_s
 	ret = mtk_crtc_gce_flush(crtc, ddp_cmdq_cb, cb_data, cmdq_handle);
 	if (ret < 0) {
 		DDPPR_ERR("mtk_crtc_gce_flush failed!\n");
-		del_timer_sync(&cb_data->diag_timer);
+		timer_delete_sync(&cb_data->diag_timer);
 		if (state->release_boot_fb)
 			WRITE_ONCE(priv->boot_fb_state,
 				   MTK_DRM_BOOT_FB_MAPPED);
