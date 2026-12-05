@@ -158,7 +158,13 @@ else
 MMDVFS_PLATFORM_DIR=$(srctree)/drivers/misc/mediatek/mmdvfs/$(MTK_PLATFORM)
 endif
 
+# An empty MTK_PLATFORM (e.g. gki_defconfig) would make this test the mmdvfs
+# directory itself and recurse into "mmdvfs//".
+ifneq ($(subst ",,$(MTK_PLATFORM))$(CONFIG_MACH_MT6781)$(CONFIG_MACH_MT6877),)
 platformdir_exists=$(shell if [ -d $(MMDVFS_PLATFORM_DIR) ]; then echo "y"; else echo "n"; fi;)
+else
+platformdir_exists=n
+endif
 
 ifeq (true, $(BUILD_MMDVFS))
 obj-y += mmdvfs_pmqos.o
