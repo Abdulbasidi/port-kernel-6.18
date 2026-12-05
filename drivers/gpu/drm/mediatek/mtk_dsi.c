@@ -2900,10 +2900,12 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi,
 	}
 
 	if (dsi->panel) {
-		if ((!dsi->doze_enabled || force_lcm_update)
-			&& drm_panel_prepare(dsi->panel)) {
-			DDPPR_ERR("failed to prepare the panel\n");
-			return;
+		if (!dsi->doze_enabled || force_lcm_update) {
+			drm_panel_prepare(dsi->panel);
+			if (!dsi->panel->prepared) {
+				DDPPR_ERR("failed to prepare the panel\n");
+				return;
+			}
 		}
 #ifdef CONFIG_MI_DISP_ESD_CHECK
 		if (dsi->ddp_comp.mtk_crtc && dsi->ddp_comp.mtk_crtc->mi_esd_ctx) {
@@ -3000,7 +3002,8 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi,
 		mtk_dsi_start(dsi);
 
 	if (dsi->panel) {
-		if (drm_panel_enable(dsi->panel)) {
+		drm_panel_enable(dsi->panel);
+		if (!dsi->panel->enabled) {
 			DDPPR_ERR("failed to enable the panel\n");
 			goto err_dsi_power_off;
 		}
@@ -3185,7 +3188,8 @@ static void mtk_output_dsi_disable(struct mtk_dsi *dsi,
 #ifdef CONFIG_MI_DISP_ESD_CHECK
 		mi_disp_err_flag_esd_check_switch(&dsi->ddp_comp.mtk_crtc->base, false);
 #endif
-		if (drm_panel_disable(dsi->panel)) {
+		drm_panel_disable(dsi->panel);
+		if (dsi->panel->enabled) {
 			DRM_ERROR("failed to disable the panel\n");
 			return;
 		}
@@ -3203,7 +3207,8 @@ static void mtk_output_dsi_disable(struct mtk_dsi *dsi,
 	/* 3. turn off panel or set to doze mode */
 	if (dsi->panel) {
 		if (!new_doze_state || force_lcm_update) {
-			if (drm_panel_unprepare(dsi->panel))
+			drm_panel_unprepare(dsi->panel);
+			if (dsi->panel->prepared)
 				DRM_ERROR("failed to unprepare the panel\n");
 #ifdef CONFIG_MI_DISP_FOD_SYNC
 			if (dsi->ext && dsi->ext->params
@@ -8283,7 +8288,8 @@ int Panel_Master_dsi_config_entry(struct drm_crtc *crtc,
 			name, config_value);
 	} else if (!strcmp(name, "PM_DRIVER_IC_RESET") && (!config_value)) {
 		if (dsi->panel) {
-			if (drm_panel_prepare(dsi->panel))
+			drm_panel_prepare(dsi->panel);
+			if (!dsi->panel->prepared)
 				DDPPR_ERR("failed to enable the panel\n");
 		}
 	}
