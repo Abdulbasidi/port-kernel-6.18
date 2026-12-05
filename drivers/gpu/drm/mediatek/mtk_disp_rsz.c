@@ -588,12 +588,11 @@ static int mtk_disp_rsz_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_disp_rsz_remove(struct platform_device *pdev)
+static void mtk_disp_rsz_remove(struct platform_device *pdev)
 {
 	component_del(&pdev->dev, &mtk_disp_rsz_component_ops);
 
 	pm_runtime_disable(&pdev->dev);
-	return 0;
 }
 
 static const struct mtk_disp_rsz_data mt6779_rsz_driver_data = {

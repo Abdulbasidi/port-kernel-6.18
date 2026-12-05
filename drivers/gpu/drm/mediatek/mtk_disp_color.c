@@ -3555,12 +3555,11 @@ static int mtk_disp_color_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_disp_color_remove(struct platform_device *pdev)
+static void mtk_disp_color_remove(struct platform_device *pdev)
 {
 	component_del(&pdev->dev, &mtk_disp_color_component_ops);
 
 	pm_runtime_disable(&pdev->dev);
-	return 0;
 }
 
 static const struct mtk_disp_color_data mt2701_color_driver_data = {

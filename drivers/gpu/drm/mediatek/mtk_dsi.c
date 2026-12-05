@@ -7587,14 +7587,12 @@ error:
 	return -EPROBE_DEFER;
 }
 
-static int mtk_dsi_remove(struct platform_device *pdev)
+static void mtk_dsi_remove(struct platform_device *pdev)
 {
 	struct mtk_dsi *dsi = platform_get_drvdata(pdev);
 
 	mtk_output_dsi_disable(dsi, false);
 	component_del(&pdev->dev, &mtk_dsi_component_ops);
-
-	return 0;
 }
 
 struct platform_driver mtk_dsi_driver = {

@@ -430,12 +430,11 @@ static int mtk_dmdp_aal_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_dmdp_aal_remove(struct platform_device *pdev)
+static void mtk_dmdp_aal_remove(struct platform_device *pdev)
 {
 	component_del(&pdev->dev, &mtk_dmdp_aal_component_ops);
 
 	pm_runtime_disable(&pdev->dev);
-	return 0;
 }
 
 static const struct mtk_dmdp_aal_data mt6885_dmdp_aal_driver_data = {

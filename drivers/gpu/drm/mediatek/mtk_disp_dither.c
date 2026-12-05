@@ -540,12 +540,11 @@ static int mtk_disp_dither_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_disp_dither_remove(struct platform_device *pdev)
+static void mtk_disp_dither_remove(struct platform_device *pdev)
 {
 	component_del(&pdev->dev, &mtk_disp_dither_component_ops);
 
 	pm_runtime_disable(&pdev->dev);
-	return 0;
 }
 
 static const struct mtk_disp_dither_data mt6779_dither_driver_data = {

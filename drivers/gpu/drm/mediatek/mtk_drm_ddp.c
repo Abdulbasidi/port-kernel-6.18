@@ -8316,10 +8316,9 @@ static int mtk_ddp_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_ddp_remove(struct platform_device *pdev)
+static void mtk_ddp_remove(struct platform_device *pdev)
 {
 	pm_runtime_disable(&pdev->dev);
-	return 0;
 }
 
 static const struct of_device_id ddp_driver_dt_match[] = {
