@@ -4880,7 +4880,7 @@ int mt6359_set_codec_ops(struct snd_soc_component *cmpnt,
 EXPORT_SYMBOL(mt6359_set_codec_ops);
 
 
-static const struct bin_attribute codec_dev_attr_reg = {
+static struct bin_attribute codec_dev_attr_reg = {
 	.attr = {
 		.name = "mtk_audio_codec",
 		.mode = 0600, /* permission */
