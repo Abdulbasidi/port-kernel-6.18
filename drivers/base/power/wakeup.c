@@ -245,7 +245,7 @@ void wakeup_source_unregister(struct wakeup_source *ws)
 		if (ws->dev)
 			wakeup_source_sysfs_remove(ws);
 
-		wakeup_source_unregister(ws);
+		wakeup_source_destroy(ws);
 	}
 }
 EXPORT_SYMBOL_GPL(wakeup_source_unregister);
