@@ -89,11 +89,17 @@ static void extcon_parse_cmdline(struct aw882xx *aw882xx)
  *
  ******************************************************/
 #ifdef AW_KERNEL_VER_OVER_4_19_1
+/* snd_soc_unregister_component() is a macro since Linux 6.2 */
+static void aw882xx_unregister_component(struct device *dev)
+{
+	snd_soc_unregister_component(dev);
+}
+
 static struct aw_componet_codec_ops aw_componet_codec_ops = {
 	.kcontrol_codec = snd_soc_kcontrol_component,
 	.codec_get_drvdata = snd_soc_component_get_drvdata,
 	.add_codec_controls = snd_soc_add_component_controls,
-	.unregister_codec = snd_soc_unregister_component,
+	.unregister_codec = aw882xx_unregister_component,
 	.register_codec = snd_soc_register_component,
 };
 #else
