@@ -1130,7 +1130,7 @@ static struct platform_driver mt6359_accdet_driver = {
 		.of_match_table = mt6359_accdet_of_match,
 	},
 	.probe = mt6359_accdet_probe,
-	.remove_new = mt6359_accdet_remove,
+	.remove = mt6359_accdet_remove,
 };
 
 module_platform_driver(mt6359_accdet_driver)
