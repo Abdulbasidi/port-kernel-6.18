@@ -126,12 +126,12 @@ obj-$(CONFIG_BATTERY_UG3105)	+= ug3105_battery.o
 obj-$(CONFIG_CHARGER_QCOM_SMB2)	+= qcom_smbx.o
 obj-$(CONFIG_FUEL_GAUGE_MM8013)	+= mm8013.o
 obj-$(CONFIG_MTK_CHARGER)	+= mediatek/
-obj-y				+= ln/
-obj-y				+= mps/
+obj-$(CONFIG_MTK_CHARGER)	+= ln/
+obj-$(CONFIG_MTK_CHARGER)	+= mps/
 obj-y				+= pmic_voter.o
-obj-y				+= southchip/
-obj-y				+= ti/
-obj-y				+= xiaomi/
+obj-$(CONFIG_MTK_CHARGER)	+= southchip/
+obj-$(CONFIG_MTK_CHARGER)	+= ti/
+obj-$(CONFIG_MTK_CHARGER)	+= xiaomi/
 
 # vendor charger and gauge sources do not declare all of their exported helpers
 subdir-ccflags-y += -Wno-missing-prototypes
