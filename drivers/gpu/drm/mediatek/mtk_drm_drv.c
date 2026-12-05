@@ -1513,11 +1513,6 @@ static const enum mtk_ddp_comp_id mt6873_mtk_ddp_third[] = {
 	DDP_COMPONENT_OVL2_2L, DDP_COMPONENT_WDMA0,
 };
 
-static const enum mtk_ddp_comp_id mt6873_mtk_ddp_main_minor[] = {
-	DDP_COMPONENT_OVL0_2L,       DDP_COMPONENT_OVL0,
-	DDP_COMPONENT_WDMA0,
-};
-
 static const enum mtk_ddp_comp_id mt6873_mtk_ddp_main_minor_sub[] = {
 	DDP_COMPONENT_RDMA0,
 	DDP_COMPONENT_COLOR0,   DDP_COMPONENT_CCORR0,
@@ -1642,11 +1637,6 @@ static const enum mtk_ddp_comp_id mt6877_mtk_ddp_main[] = {
 
 static const enum mtk_ddp_comp_id mt6877_mtk_ddp_third[] = {
 	DDP_COMPONENT_OVL1_2L, DDP_COMPONENT_WDMA0,
-};
-
-static const enum mtk_ddp_comp_id mt6877_mtk_ddp_main_minor[] = {
-	DDP_COMPONENT_OVL0_2L,       DDP_COMPONENT_OVL0,
-	DDP_COMPONENT_WDMA0,
 };
 
 static const enum mtk_ddp_comp_id mt6877_mtk_ddp_main_minor_sub[] = {

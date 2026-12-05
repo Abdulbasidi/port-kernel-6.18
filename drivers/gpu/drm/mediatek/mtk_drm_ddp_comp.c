@@ -227,22 +227,12 @@ static void mtk_ufoe_start(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
 		       comp->regs_pa + DISP_REG_UFO_START, UFO_BYPASS, ~0);
 }
 
-static void mtk_split_start(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
-{
-	cmdq_pkt_write(handle, comp->cmdq_base,
-		       comp->regs_pa + DISP_REG_SPLIT_START, 1, ~0);
-}
-
 static const struct mtk_ddp_comp_funcs ddp_od = {
 	.config = mtk_od_config, .start = mtk_od_start,
 };
 
 static const struct mtk_ddp_comp_funcs ddp_ufoe = {
 	.start = mtk_ufoe_start, .config = mtk_ufoe_config,
-};
-
-static const struct mtk_ddp_comp_funcs ddp_split = {
-	.start = mtk_split_start,
 };
 
 static const char *const mtk_ddp_comp_stem[MTK_DDP_COMP_TYPE_MAX] = {

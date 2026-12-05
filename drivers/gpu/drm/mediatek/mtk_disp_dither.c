@@ -607,36 +607,6 @@ struct platform_driver mtk_disp_dither_driver = {
 };
 
 
-void dither_test(const char *cmd, char *debug_output, struct mtk_ddp_comp *comp)
-{
-	unsigned int bpc;
-
-	debug_output[0] = '\0';
-	DDPINFO("%s: %s\n", __func__, cmd);
-
-	if (strncmp(cmd, "sel:", 4) == 0) {
-		if (cmd[4] == '0') {
-			bpc = 0;
-			mtk_dither_user_cmd(comp, NULL, DITHER_SELECT, &bpc);
-			DDPINFO("bpc = 0\n");
-		} else if (cmd[4] == '1') {
-			bpc = 5;
-			mtk_dither_user_cmd(comp, NULL, DITHER_SELECT, &bpc);
-			DDPINFO("bpc = 5\n");
-		} else if (cmd[4] == '2') {
-			bpc = 6;
-			mtk_dither_user_cmd(comp, NULL, DITHER_SELECT, &bpc);
-			DDPINFO("bpc = 6\n");
-		} else if (cmd[4] == '3') {
-			bpc = 7;
-			mtk_dither_user_cmd(comp, NULL, DITHER_SELECT, &bpc);
-			DDPINFO("bpc = 7\n");
-		} else {
-			DDPINFO("unknown bpc\n");
-		}
-	}
-}
-
 void disp_dither_set_bypass(struct drm_crtc *crtc, int bypass)
 {
 	int ret;

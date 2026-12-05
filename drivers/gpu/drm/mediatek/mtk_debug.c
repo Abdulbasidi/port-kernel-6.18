@@ -2920,21 +2920,6 @@ void disp_dbg_deinit(void)
 #endif
 }
 
-void get_disp_dbg_buffer(unsigned long *addr, unsigned long *size,
-	unsigned long *start)
-{
-	init_log_buffer();
-	if (is_buffer_init) {
-		*addr = (unsigned long)err_buffer[0];
-		*size = (DEBUG_BUFFER_SIZE - 4096);
-		*start = 0;
-	} else {
-		*addr = 0;
-		*size = 0;
-		*start = 0;
-	}
-}
-
 int mtk_disp_ioctl_debug_log_switch(struct drm_device *dev, void *data,
 	struct drm_file *file_priv)
 {

@@ -51,27 +51,6 @@ ssize_t mi_dsi_display_get_disp_param(void *display,
 	return mi_dsi_panel_get_disp_param(dsi, buf, size);
 }
 
-ssize_t dsi_display_write_mipi_reg(struct drm_connector *connector,
-			char *buf, size_t count)
-{
-	if (!connector) {
-		pr_err("Invalid connector ptr\n");
-		return -EINVAL;
-	}
-
-	return dsi_panel_write_mipi_reg(buf, count);
-}
-
-ssize_t dsi_display_read_mipi_reg(struct drm_connector *connector,
-			char *buf)
-{
-	if (!connector) {
-		pr_err("Invalid connector ptr\n");
-		return -EINVAL;
-	}
-
-	return dsi_panel_read_mipi_reg(buf);
-}
 ssize_t mi_dsi_display_enable_gir(void *display, char *buf)
 {
 	struct mtk_dsi *dsi = (struct mtk_dsi *)display;

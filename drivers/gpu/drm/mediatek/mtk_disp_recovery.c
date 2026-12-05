@@ -648,25 +648,6 @@ void mtk_disp_esd_check_switch(struct drm_crtc *crtc, bool enable)
 		wake_up_interruptible(&esd_ctx->check_task_wq);
 }
 
-static void mtk_disp_esd_chk_deinit(struct drm_crtc *crtc)
-{
-	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
-	struct mtk_drm_esd_ctx *esd_ctx = mtk_crtc->esd_ctx;
-
-	if (unlikely(!esd_ctx)) {
-		DDPPR_ERR("%s:invalid ESD context\n", __func__);
-		return;
-	}
-
-	/* Stop ESD task */
-	mtk_disp_esd_check_switch(crtc, false);
-
-	/* Stop ESD kthread */
-	kthread_stop(esd_ctx->disp_esd_chk_task);
-
-	kfree(esd_ctx);
-}
-
 static void mtk_disp_esd_chk_init(struct drm_crtc *crtc)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
@@ -706,18 +687,6 @@ static void mtk_disp_esd_chk_init(struct drm_crtc *crtc)
 	mtk_drm_request_eint(crtc);
 
 	wake_up_process(esd_ctx->disp_esd_chk_task);
-}
-
-void mtk_disp_chk_recover_deinit(struct drm_crtc *crtc)
-{
-	struct mtk_drm_private *priv = crtc->dev->dev_private;
-	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
-
-	/* TODO : check function work in other CRTC & other connector */
-	if (mtk_drm_helper_get_opt(priv->helper_opt,
-				   MTK_DRM_OPT_ESD_CHECK_RECOVERY) &&
-	    drm_crtc_index(&mtk_crtc->base) == 0)
-		mtk_disp_esd_chk_deinit(crtc);
 }
 
 void mtk_disp_chk_recover_init(struct drm_crtc *crtc)
