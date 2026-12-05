@@ -113,10 +113,9 @@ mtk_probe_fail:
 	return -ENODATA;
 }
 
-int mtk_cpuidle_pm_drv_remove(struct platform_device *pdev)
+static void mtk_cpuidle_pm_drv_remove(struct platform_device *pdev)
 {
 	mtk_pwr_conservation = NULL;
-	return 0;
 }
 
 static struct platform_driver mtk_cpuidle_pm_driver = {
