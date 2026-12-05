@@ -86,3 +86,11 @@ endif
 config ARCH_NEEDS_CPU_IDLE_COUPLED
 	def_bool n
 endmenu
+
+config CPU_IDLE_NO_MTK
+	bool "Disable MTK related cpuidle driver / governor"
+	help
+	  MTK added many proprietary cpuidle drivers and governors.
+	  And some of them set to be default for all projects.
+	  But not all (MTK) projects use these driver.
+	  Set this option to avoid using MTK driver / gorvernor by default.
