@@ -340,6 +340,11 @@ int usb_add_config(struct usb_composite_dev *,
 		struct usb_configuration *,
 		int (*)(struct usb_configuration *));
 
+#ifdef CONFIG_USB_CONFIGFS_MTK_FASTMETA
+void usb_remove_config(struct usb_composite_dev *,
+		struct usb_configuration *);
+#endif
+
 /* predefined index for usb_composite_driver */
 enum {
 	USB_GADGET_MANUFACTURER_IDX	= 0,
