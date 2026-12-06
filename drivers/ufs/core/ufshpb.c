@@ -715,20 +715,18 @@ static void ufshpb_execute_umap_req(struct ufshpb_lu *hpb,
 static int ufshpb_execute_map_req(struct ufshpb_lu *hpb,
 				  struct ufshpb_req *map_req, bool last)
 {
-	struct request_queue *q;
 	struct request *req;
 	struct scsi_cmnd *rq;
 	int mem_size = hpb->srgn_mem_size;
 	int ret = 0;
 	int i;
 
-	q = hpb->sdev_ufs_lu->request_queue;
 	for (i = 0; i < hpb->pages_per_srgn; i++) {
-		ret = bio_add_pc_page(q, map_req->bio, map_req->rb.mctx->m_page[i],
-				      PAGE_SIZE, 0);
+		ret = bio_add_page(map_req->bio, map_req->rb.mctx->m_page[i],
+				   PAGE_SIZE, 0);
 		if (ret != PAGE_SIZE) {
 			dev_err(&hpb->sdev_ufs_lu->sdev_dev,
-				   "bio_add_pc_page fail %d - %d\n",
+				   "bio_add_page fail %d - %d\n",
 				   map_req->rb.rgn_idx, map_req->rb.srgn_idx);
 			return ret < 0 ? ret : -EINVAL;
 		}
