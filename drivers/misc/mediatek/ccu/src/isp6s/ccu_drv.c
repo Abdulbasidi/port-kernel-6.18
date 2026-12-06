@@ -236,14 +236,14 @@ static u32 _step_size;
 #endif
 static int ccu_probe(struct platform_device *dev);
 
-static int ccu_remove(struct platform_device *dev);
+static void ccu_remove(struct platform_device *dev);
 
 static int ccu_suspend(struct platform_device *dev,
 		       pm_message_t mesg);
 
 static int ccu_resume(struct platform_device *dev);
 static int ccu1_probe(struct platform_device *dev);
-static int ccu1_remove(struct platform_device *dev);
+static void ccu1_remove(struct platform_device *dev);
 static int ccu1_suspend(struct platform_device *dev,
 		       pm_message_t mesg);
 static int ccu1_resume(struct platform_device *dev);
@@ -1718,9 +1718,7 @@ static int ccu_setup_dma(struct device *dev)
 	 * up to 1 MiB each. The platform's default 64 KiB segment limit would
 	 * reject these buffers in the shared DMA-BUF/legacy ION mapping path.
 	 */
-	ret = dma_set_max_seg_size(dev, UINT_MAX);
-	if (ret)
-		return dev_err_probe(dev, ret, "failed to set CCU DMA segment size\n");
+	dma_set_max_seg_size(dev, UINT_MAX);
 
 	return 0;
 }
