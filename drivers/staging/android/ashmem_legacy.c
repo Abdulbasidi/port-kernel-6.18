@@ -25,6 +25,7 @@
 #include <linux/bitops.h>
 #include <linux/mutex.h>
 #include <linux/shmem_fs.h>
+#include <linux/sched/mm.h>
 #include "ashmem_legacy.h"
 
 #define ASHMEM_NAME_PREFIX "dev/ashmem/"
@@ -373,7 +374,8 @@ ashmem_vmfile_get_unmapped_area(struct file *file, unsigned long addr,
 				unsigned long len, unsigned long pgoff,
 				unsigned long flags)
 {
-	return current->mm->get_unmapped_area(file, addr, len, pgoff, flags);
+	return mm_get_unmapped_area(current->mm, file, addr, len, pgoff,
+				    flags);
 }
 
 static int ashmem_mmap(struct file *file, struct vm_area_struct *vma)
