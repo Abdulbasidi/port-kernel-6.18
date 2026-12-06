@@ -1283,7 +1283,7 @@ int32_t mddpMdNotifyInfoHandleGenSwitchStart(
 		wlandioStopPcieStatus(prAdapter, PCIE_MD_REJECT_GEN_SWITCH);
 	}
 
-	del_timer_sync(&prHifInfo->rGenSwitch4MddpTimer);
+	timer_delete_sync(&prHifInfo->rGenSwitch4MddpTimer);
 
 end:
 	return 0;
@@ -1312,7 +1312,7 @@ int32_t mddpMdNotifyInfoHandleGenSwitchEnd(
 		u2genSwitchSeq, u2GenSwitchRsp);
 	prHifInfo->u4GenSwitchState = MDDP_GEN_SWITCH_NORMAL_STATE;
 
-	del_timer_sync(&prHifInfo->rGenSwitch4MddpTimer);
+	timer_delete_sync(&prHifInfo->rGenSwitch4MddpTimer);
 
 	return 0;
 }
@@ -1469,7 +1469,7 @@ exit:
 void mddpGenSwitchMsgTimeout(struct timer_list *timer)
 {
 	struct GL_HIF_INFO *prHif =
-		from_timer(prHif, timer, rGenSwitch4MddpTimer);
+		timer_container_of(prHif, timer, rGenSwitch4MddpTimer);
 	struct GLUE_INFO *prGlueInfo = (struct GLUE_INFO *)prHif->rSerTimerData;
 	struct ADAPTER *prAdapter = NULL;
 	struct GL_HIF_INFO *prHifInfo;
@@ -1711,7 +1711,7 @@ void mddpHandleGenSwitchMdExp(int32_t md_state)
 	}
 	prHifInfo = &prGlueInfo->rHifInfo;
 	if (prHifInfo->u4GenSwitchState == MDDP_GEN_SWITCH_START_BEGIN_STATE) {
-		del_timer_sync(&prHifInfo->rGenSwitch4MddpTimer);
+		timer_delete_sync(&prHifInfo->rGenSwitch4MddpTimer);
 		DBGLOG(HAL, VOC, "mddp gen switch state [%d]->[%d]\n",
 			prHifInfo->u4GenSwitchState,
 			MDDP_GEN_SWITCH_START_END_SKIP_MD_STATE);
@@ -1720,7 +1720,7 @@ void mddpHandleGenSwitchMdExp(int32_t md_state)
 		wlandioStopPcieStatus(prGlueInfo->prAdapter,
 			PCIE_STOP_TRANSITION_END);
 	} else if (prHifInfo->u4GenSwitchState == MDDP_GEN_SWITCH_END_STATE) {
-		del_timer_sync(&prHifInfo->rGenSwitch4MddpTimer);
+		timer_delete_sync(&prHifInfo->rGenSwitch4MddpTimer);
 		DBGLOG(HAL, VOC, "mddp gen switch state [%d]->[%d]\n",
 			prHifInfo->u4GenSwitchState,
 			MDDP_GEN_SWITCH_NORMAL_STATE);
