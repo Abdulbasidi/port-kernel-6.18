@@ -137,7 +137,9 @@ struct mtk_jpeg_src_buf {
 
 #define MTK_MAX_CTRLS_HINT	20
 static int debug;
+#ifdef CONFIG_MTK_ION
 static struct ion_client *g_ion_client;
+#endif
 
 //pmqos
 static unsigned int cshot_spec_dts;
@@ -1559,9 +1561,12 @@ static void mtk_jpeg_clk_off(struct mtk_jpeg_dev *jpeg)
 
 static void mtk_jpeg_clk_on_ctx(struct mtk_jpeg_ctx *ctx)
 {
-	int ret, larb_port_num;
+	int ret;
+#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_PSEUDO_M4U)
+	int larb_port_num;
 	unsigned int larb_id, i;
 	struct M4U_PORT_STRUCT port;
+#endif
 	struct mtk_jpeg_dev *jpeg = ctx->jpeg;
 
 	pr_info("%s +", __func__);
@@ -1583,6 +1588,7 @@ static void mtk_jpeg_clk_on_ctx(struct mtk_jpeg_ctx *ctx)
 		else
 			pr_info("clk_prepare_enable  pass");
 
+#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_PSEUDO_M4U)
 
 		larb_port_num = SMI_LARB_PORT_NUM[jpeg->larb_id[ctx->coreid]];
 		larb_id = jpeg->larb_id[ctx->coreid];
@@ -1603,6 +1609,7 @@ static void mtk_jpeg_clk_on_ctx(struct mtk_jpeg_ctx *ctx)
 			port.ePortID == jpeg->port_bsdma[ctx->coreid])
 				m4u_config_port(&port);
 		}
+#endif
 	}
 	enable_irq(jpeg->irq[ctx->coreid]);
 
@@ -2113,9 +2120,11 @@ static int mtk_jpeg_probe(struct platform_device *pdev)
 
 	pm_runtime_enable(&pdev->dev);
 
+#ifdef CONFIG_MTK_ION
 	g_ion_client = ion_client_create(g_ion_device, "jpegenc");
 	if (!g_ion_client)
 		pr_info("%s create ion client fail\n", __func__);
+#endif
 
 	return 0;
 
@@ -2146,8 +2155,10 @@ static void mtk_jpeg_remove(struct platform_device *pdev)
 	video_device_release(jpeg->vfd_jpeg);
 	v4l2_m2m_release(jpeg->m2m_dev);
 	v4l2_device_unregister(&jpeg->v4l2_dev);
+#ifdef CONFIG_MTK_ION
 	if (g_ion_client)
 		ion_client_destroy(g_ion_client);
+#endif
 
 	mtk_jpeg_remove_bw_request(jpeg);
 
