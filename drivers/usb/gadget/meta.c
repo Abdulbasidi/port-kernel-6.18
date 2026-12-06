@@ -736,7 +736,7 @@ functions_store(struct device *pdev, struct device_attribute *attr,
 	}
 
 	INIT_LIST_HEAD(&dev->enabled_functions);
-	strlcpy(buf, buff, sizeof(buf));
+	strscpy(buf, buff, sizeof(buf));
 	b = strim(buf);
 
 	while (b) {
@@ -746,7 +746,7 @@ functions_store(struct device *pdev, struct device_attribute *attr,
 			continue;
 
 		is_ffs = 0;
-		strlcpy(aliases, dev->ffs_aliases, sizeof(aliases));
+		strscpy(aliases, dev->ffs_aliases, sizeof(aliases));
 		a = aliases;
 
 		while (a) {
@@ -916,10 +916,14 @@ log_store(struct device *pdev, struct device_attribute *attr,
 {
 	struct android_dev *dev = dev_get_drvdata(pdev);
 	char buf[256], n;
+	ssize_t len;
 
 	mutex_lock(&dev->mutex);
 
-	n = strlcpy(buf, buff, sizeof(buf));
+	len = strscpy(buf, buff, sizeof(buf));
+	if (len < 0)
+		len = sizeof(buf) - 1;
+	n = len;
 
 	if ((log_buf_idx + (n + 1)) > LOG_BUG_SZ)
 		log_buf_idx = 0;
@@ -967,7 +971,7 @@ field ## _store(struct device *dev, struct device_attribute *attr,	\
 {									\
 	if (size >= sizeof(buffer))					\
 		return -EINVAL;						\
-	return strlcpy(buffer, buf, sizeof(buffer));			\
+	return strscpy(buffer, buf, sizeof(buffer));			\
 }									\
 static DEVICE_ATTR(field, 0444, field ## _show, field ## _store)
 
