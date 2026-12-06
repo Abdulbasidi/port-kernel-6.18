@@ -22,7 +22,7 @@ DECLARE_EVENT_CLASS(pob_log_template,
 	),
 
 	TP_fast_assign(
-		__assign_str(msg, log);
+		__assign_str(msg);
 	),
 
 	TP_printk("%s", __get_str(msg))
