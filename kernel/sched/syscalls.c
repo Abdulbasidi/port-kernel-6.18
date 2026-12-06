@@ -15,6 +15,9 @@
 
 #include "sched.h"
 #include "autogroup.h"
+#ifdef CONFIG_MTK_TASK_TURBO
+#include "../../drivers/misc/mediatek/include/mt-plat/turbo_common.h"
+#endif
 
 #include <trace/hooks/sched.h>
 #undef TRACE_INCLUDE_PATH
@@ -70,10 +73,19 @@ void set_user_nice(struct task_struct *p, long nice)
 	struct rq *rq;
 	int old_prio;
 	bool allowed = true;
+#ifdef CONFIG_MTK_TASK_TURBO
+	bool turbo_nice = nice == 0xbeef || nice == 0xbeee;
+#endif
 
 	trace_android_rvh_set_user_nice(p, &nice);
+#ifdef CONFIG_MTK_TASK_TURBO
+	/* 0xbeef/0xbeee re-evaluate the turbo nice of a task, see task_turbo. */
+	if ((nice < MIN_NICE || nice > MAX_NICE) && !turbo_nice)
+		return;
+#else
 	if (task_nice(p) == nice || nice < MIN_NICE || nice > MAX_NICE)
 		return;
+#endif
 	/*
 	 * We have to be careful, if called from sys_setpriority(),
 	 * the task might be in the middle of scheduling on another CPU.
@@ -86,6 +98,19 @@ void set_user_nice(struct task_struct *p, long nice)
 	trace_android_rvh_set_user_nice_locked(p, &nice, &allowed);
 	if (!allowed)
 		return;
+#ifdef CONFIG_MTK_TASK_TURBO
+	if (!turbo_nice)
+		p->nice_backup = nice;
+	if (is_turbo_task(p)) {
+		nice = rlimit_to_nice(task_rlimit(p, RLIMIT_NICE));
+		if (nice > MAX_NICE)
+			nice = p->nice_backup;
+	} else {
+		nice = p->nice_backup;
+	}
+	if (task_nice(p) == nice)
+		return;
+#endif
 
 	/*
 	 * The RT priorities are set via sched_setscheduler(), but we still
@@ -554,6 +579,9 @@ int __sched_setscheduler(struct task_struct *p,
 	int queue_flags = DEQUEUE_SAVE | DEQUEUE_MOVE | DEQUEUE_NOCLOCK;
 	struct rq *rq;
 	bool cpuset_locked = false;
+#ifdef CONFIG_MTK_TASK_TURBO
+	int turbo_sched_nice = MAX_NICE + 1;
+#endif
 
 	/* The pi code expects interrupts enabled */
 	BUG_ON(pi && in_interrupt());
@@ -710,6 +738,17 @@ change:
 	oldprio = p->prio;
 
 	newprio = __normal_prio(policy, attr->sched_priority, attr->sched_nice);
+#ifdef CONFIG_MTK_TASK_TURBO
+	if (!(attr->sched_flags & SCHED_FLAG_KEEP_PARAMS) &&
+	    fair_policy(policy) && is_turbo_task(p)) {
+		p->nice_backup = attr->sched_nice;
+		turbo_sched_nice = rlimit_to_nice(task_rlimit(p, RLIMIT_NICE));
+		if (turbo_sched_nice > MAX_NICE)
+			turbo_sched_nice = p->nice_backup;
+		newprio = __normal_prio(policy, attr->sched_priority,
+					turbo_sched_nice);
+	}
+#endif
 	if (pi) {
 		/*
 		 * Take priority boosted tasks into account. If the new
@@ -735,6 +774,15 @@ change:
 
 		if (!(attr->sched_flags & SCHED_FLAG_KEEP_PARAMS)) {
 			__setscheduler_params(p, attr);
+#ifdef CONFIG_MTK_TASK_TURBO
+			if (turbo_sched_nice <= MAX_NICE) {
+				p->static_prio = NICE_TO_PRIO(turbo_sched_nice);
+				p->normal_prio = normal_prio(p);
+				set_load_weight(p, true);
+			} else if (fair_policy(p->policy)) {
+				p->nice_backup = PRIO_TO_NICE(p->static_prio);
+			}
+#endif
 			p->sched_class = next_class;
 			p->prio = newprio;
 			__setscheduler_dl_pi(newprio, policy, p, scope);

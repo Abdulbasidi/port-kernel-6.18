@@ -103,6 +103,9 @@
 #include <trace/hooks/sched.h>
 #include <trace/hooks/cgroup.h>
 #include <trace/hooks/dtask.h>
+#ifdef CONFIG_MTK_TASK_TURBO
+#include "../../drivers/misc/mediatek/include/mt-plat/turbo_common.h"
+#endif
 #include <trace/hooks/blk.h>
 
 EXPORT_TRACEPOINT_SYMBOL_GPL(ipi_send_cpu);
@@ -5461,6 +5464,15 @@ int sched_fork(u64 clone_flags, struct task_struct *p)
 	 * Make sure we do not leak PI boosting priority to the child.
 	 */
 	p->prio = current->normal_prio;
+#ifdef CONFIG_MTK_TASK_TURBO
+	if (unlikely(is_turbo_task(current))) {
+		p->static_prio = NICE_TO_PRIO(current->nice_backup);
+		if (!task_has_dl_policy(p) && !task_has_rt_policy(p)) {
+			p->prio = p->normal_prio = p->static_prio;
+			set_load_weight(p, false);
+		}
+	}
+#endif
 	trace_android_rvh_prepare_prio_fork(p);
 
 	uclamp_fork(p);
@@ -5503,6 +5515,9 @@ int sched_fork(u64 clone_flags, struct task_struct *p)
 #endif
 	} else {
 		p->sched_class = &fair_sched_class;
+#ifdef CONFIG_MTK_TASK_TURBO
+		p->nice_backup = PRIO_TO_NICE(p->prio);
+#endif
 	}
 
 	init_entity_runnable_average(&p->se);
@@ -8411,6 +8426,32 @@ void rt_mutex_setprio(struct task_struct *p, struct task_struct *pi_task)
 	const struct sched_class *prev_class, *next_class;
 	struct rq_flags rf;
 	struct rq *rq;
+
+#ifdef CONFIG_MTK_TASK_TURBO
+	/* Keep the saved nice as the PI baseline, then restore the turbo nice
+	 * when the last rtmutex donor goes away.
+	 */
+	rq = __task_rq_lock(p, &rf);
+	update_rq_clock(rq);
+	if (unlikely(is_turbo_task(p) && fair_policy(p->policy))) {
+		int nice = p->nice_backup;
+
+		if (!pi_task) {
+			nice = rlimit_to_nice(task_rlimit(p, RLIMIT_NICE));
+			if (nice > MAX_NICE)
+				nice = p->nice_backup;
+		}
+		if (nice >= MIN_NICE && nice <= MAX_NICE) {
+			scoped_guard (sched_change, p, DEQUEUE_SAVE | DEQUEUE_NOCLOCK) {
+				p->static_prio = NICE_TO_PRIO(nice);
+				/* normal_prio() of a fair task is its static_prio. */
+				p->prio = p->normal_prio = p->static_prio;
+				set_load_weight(p, false);
+			}
+		}
+	}
+	__task_rq_unlock(rq, &rf);
+#endif
 
 	trace_android_rvh_rtmutex_prepare_setprio(p, pi_task);
 	/* XXX used to be waiter->prio, not waiter->task->prio */
