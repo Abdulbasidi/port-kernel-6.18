@@ -105,7 +105,7 @@ hmac_sha1_vector(const u8 *key, size_t key_len, size_t num_elem,
  * Returns: 0 on success, -1 of failure
  */
 int
-hmac_sha1(const u8 *key, size_t key_len, const u8 *data, size_t data_len,
+nan_rdf_hmac_sha1(const u8 *key, size_t key_len, const u8 *data, size_t data_len,
 	  u8 *mac) {
 	return hmac_sha1_vector(key, key_len, 1, &data, &data_len, mac);
 }

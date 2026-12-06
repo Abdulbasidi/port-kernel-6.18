@@ -99,7 +99,7 @@ wpa_eapol_key_mic_wpa(const u8 *key, size_t key_len, int akmp, int ver,
 		/*return hmac_md5(key, key_len, buf, len, mic);*/
 		return -1;
 	case WPA_KEY_INFO_TYPE_HMAC_SHA1_AES:
-		if (hmac_sha1(key, key_len, buf, len, hash)) {
+		if (nan_rdf_hmac_sha1(key, key_len, buf, len, hash)) {
 			wpa_printf(MSG_INFO, "[%s] hmac_sha1 failed!",
 				   __func__);
 			return -1;
