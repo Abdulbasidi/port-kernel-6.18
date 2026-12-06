@@ -1,3 +1,9 @@
+# Vendor platform name (the include paths below need it). In 6.6 this directory
+# was never built from the tree, and the MTK_PLATFORM exported by
+# drivers/misc/mediatek/Makefile is not visible here (drivers/media is entered
+# before drivers/misc), so derive it from the config as mtk-vcodec does.
+MTK_PLATFORM := $(CONFIG_MTK_PLATFORM:"%"=%)
+
 mtk_jpeg-objs := mtk_jpeg_core.o \
 	mtk_jpeg_enc_hw.o \
 	mtk_jpeg_dec_hw.o \

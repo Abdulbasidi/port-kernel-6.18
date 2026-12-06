@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config VIDEO_MEDIATEK_JPEG_LEGACY
+	bool "MediaTek legacy JPEG codec"
+	depends on V4L_MEM2MEM_DRIVERS
+	depends on VIDEO_DEV
+	depends on ARCH_MEDIATEK
+	select VIDEOBUF2_DMA_CONTIG
+	select V4L2_MEM2MEM_DEV
+	help
+	  Vendor (6.6 kernel) MediaTek JPEG codec driver in
+	  drivers/media/platform/mtk-jpeg. It is kept apart from the mainline
+	  driver in drivers/media/platform/mediatek/jpeg, which registers the
+	  same platform devices, and replaces it: the mainline driver depends
+	  on this option being disabled.
