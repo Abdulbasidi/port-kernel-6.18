@@ -1261,7 +1261,7 @@ static void do_android_usb_state_monitor_work(struct work_struct *work)
 	schedule_delayed_work(&android_usb_state_monitor_work,
 			msecs_to_jiffies(USB_STATE_MONITOR_DELAY));
 }
-void trigger_android_usb_state_monitor_work(void)
+static void trigger_android_usb_state_monitor_work(void)
 {
 	static int inited;
 
@@ -1306,7 +1306,7 @@ static int android_create_device(struct android_dev *dev)
 	return 0;
 }
 
-void enable_meta_vcom(int mode)
+static void enable_meta_vcom(int mode)
 {
 	struct android_dev *dev = _android_dev;
 	struct device *pdev = dev->dev;
