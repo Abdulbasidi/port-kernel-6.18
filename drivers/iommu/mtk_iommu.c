@@ -21,12 +21,14 @@
 #include <linux/of_address.h>
 #include <linux/of_irq.h>
 #include <linux/of_platform.h>
+#include <linux/of_reserved_mem.h>
 #include <linux/pci.h>
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 #include <linux/regmap.h>
 #include <linux/slab.h>
 #include <linux/spinlock.h>
+#include <linux/string.h>
 #include <linux/soc/mediatek/infracfg.h>
 #include <linux/soc/mediatek/mtk_sip_svc.h>
 #include <linux/string_choices.h>
@@ -152,6 +154,8 @@
 #define HAS_POWER_CLK			BIT(21)
 /* The page table base register only takes the address, not the TTBR attributes. */
 #define PT_BASE_ADDR_ONLY		BIT(22)
+/* Keep the bootloader (LK) framebuffer identity mapped, see mtk_iommu_find_boot_fb(). */
+#define BOOT_FB_PRESERVE		BIT(23)
 
 #define MTK_IOMMU_HAS_FLAG_MASK(pdata, _x, mask)	\
 				((((pdata)->flags) & (mask)) == (_x))
@@ -261,6 +265,7 @@ struct mtk_iommu_data {
 	struct clk			*bclk;
 	struct clk			*power_clk;
 	phys_addr_t			protect_base; /* protect memory base */
+	struct reserved_mem		*boot_fb;
 	struct mtk_iommu_suspend_reg	reg;
 	struct iommu_group		*m4u_group[MTK_IOMMU_GROUP_MAX];
 	bool                            enable_4GB;
@@ -670,6 +675,38 @@ static int mtk_iommu_config(struct mtk_iommu_data *data, struct device *dev,
 	return ret;
 }
 
+static int mtk_iommu_map_boot_fb(struct mtk_iommu_domain *dom,
+				 struct mtk_iommu_data *data)
+{
+	struct reserved_mem *fb = data->boot_fb;
+	size_t mapped = 0;
+	int ret;
+
+	if (!fb)
+		return 0;
+
+	/*
+	 * The bootloader can leave both OVL0 and OVL0_2L scanning physical
+	 * framebuffer addresses. Populate the new, unpublished page table
+	 * before switching TTBR. Keep inherited scanout running until DRM
+	 * replaces it, without resetting only part of the active pipeline.
+	 * No TLB invalidation is needed before this table is installed.
+	 */
+	ret = dom->iop->map_pages(dom->iop, fb->base, fb->base, SZ_4K,
+				  fb->size / SZ_4K, IOMMU_READ, GFP_KERNEL, &mapped);
+	if (ret || mapped != fb->size)
+		return ret ?: -EIO;
+
+	if (dom->iop->iova_to_phys(dom->iop, fb->base) != fb->base ||
+	    dom->iop->iova_to_phys(dom->iop, fb->base + fb->size - 1) !=
+				   fb->base + fb->size - 1)
+		return -EIO;
+
+	dev_info(data->dev, "LK framebuffer identity mapped: base=%pa size=%pa\n",
+		 &fb->base, &fb->size);
+	return 0;
+}
+
 static int mtk_iommu_domain_finalise(struct mtk_iommu_domain *dom,
 				     struct mtk_iommu_data *data,
 				     unsigned int region_id)
@@ -706,6 +743,13 @@ static int mtk_iommu_domain_finalise(struct mtk_iommu_domain *dom,
 	if (!dom->iop) {
 		dev_err(data->dev, "Failed to alloc io pgtable\n");
 		return -ENOMEM;
+	}
+
+	if (mtk_iommu_map_boot_fb(dom, data)) {
+		dev_err(data->dev, "Failed to preserve LK framebuffer mapping\n");
+		free_io_pgtable_ops(dom->iop);
+		dom->iop = NULL;
+		return -EIO;
 	}
 
 	data->share_dom = dom;
@@ -785,6 +829,9 @@ static int mtk_iommu_attach_device(struct iommu_domain *domain,
 		}
 		bank->m4u_dom = dom;
 		writel(mtk_iommu_ttbr(data, dom), bank->base + REG_MMU_PT_BASE_ADDR);
+		/* Drop any translations inherited from the bootloader's table. */
+		if (MTK_IOMMU_HAS_FLAG(data->plat_data, BOOT_FB_PRESERVE))
+			mtk_iommu_tlb_flush_all(data);
 
 		pm_runtime_put(m4udev);
 	}
@@ -1025,6 +1072,20 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
 
 	if ((int)regionid < 0)
 		return;
+
+	/*
+	 * domain_finalise() installs this identity mapping before HW attach.
+	 * Reserve its IOVA as well, so the DMA allocator cannot reuse it.
+	 */
+	if (!regionid && data->boot_fb) {
+		region = iommu_alloc_resv_region(data->boot_fb->base,
+						 data->boot_fb->size, IOMMU_READ,
+						 IOMMU_RESV_RESERVED, GFP_KERNEL);
+		if (!region)
+			return;
+		list_add_tail(&region->list, head);
+	}
+
 	curdom = data->plat_data->iova_region + regionid;
 	for (i = 0; i < data->plat_data->iova_region_nr; i++) {
 		resv = data->plat_data->iova_region + i;
@@ -1156,6 +1217,54 @@ static const struct component_master_ops mtk_iommu_com_ops = {
 	.bind		= mtk_iommu_bind,
 	.unbind		= mtk_iommu_unbind,
 };
+
+static int mtk_iommu_find_boot_fb(struct mtk_iommu_data *data)
+{
+	struct device_node *parent, *node;
+	struct reserved_mem *fb;
+	const char *suffix;
+	int ret = 0;
+
+	if (!MTK_IOMMU_HAS_FLAG(data->plat_data, BOOT_FB_PRESERVE))
+		return 0;
+
+	/*
+	 * IOMMU attachment precedes DRM's LK framebuffer adoption as well as
+	 * cold modesetting. Protect inherited physical scanout in both paths.
+	 *
+	 * Ruby LK adds mblock-<index>-framebuffer to /reserved-memory.
+	 * Its index and physical address are bootloader-selected, not fixed
+	 * DT addresses. Accept only the actual, non-reusable reservation;
+	 * never turn an unchecked videolfb tag into a DMA mapping.
+	 */
+	parent = of_find_node_by_path("/reserved-memory");
+	if (!parent)
+		return 0;
+
+	for_each_available_child_of_node(parent, node) {
+		if (!str_has_prefix(node->name, "mblock-"))
+			continue;
+		suffix = strstr(node->name, "-framebuffer");
+		if (!suffix || (suffix[12] && suffix[12] != '@'))
+			continue;
+
+		fb = of_reserved_mem_lookup(node);
+		if (data->boot_fb || !fb || !fb->base || !fb->size ||
+		    of_property_read_bool(node, "reusable") ||
+		    !IS_ALIGNED(fb->base, SZ_4K) ||
+		    !IS_ALIGNED(fb->size, SZ_4K) ||
+		    fb->base >= SZ_4G || fb->size > SZ_4G - fb->base) {
+			dev_err(data->dev, "Invalid or ambiguous LK framebuffer: %pOF\n",
+				node);
+			ret = -EINVAL;
+			of_node_put(node);
+			break;
+		}
+		data->boot_fb = fb;
+	}
+	of_node_put(parent);
+	return ret;
+}
 
 static int mtk_iommu_mm_dts_parse(struct device *dev, struct component_match **match,
 				  struct mtk_iommu_data *data)
@@ -1300,6 +1409,10 @@ static int mtk_iommu_probe(struct platform_device *pdev)
 		return -ENOMEM;
 	data->dev = dev;
 	data->plat_data = of_device_get_match_data(dev);
+
+	ret = mtk_iommu_find_boot_fb(data);
+	if (ret)
+		return ret;
 
 	/* Protect memory. HW will access here while translation fault.*/
 	protect = devm_kcalloc(dev, 2, MTK_PROTECT_PA_ALIGN, GFP_KERNEL);
@@ -1661,7 +1774,7 @@ static const struct mtk_iommu_plat_data mt6877_data_mm = {
 	.m4u_plat       = M4U_MT6877,
 	.flags          = HAS_BCLK | HAS_SUB_COMM_2BITS | OUT_ORDER_WR_EN |
 			  WR_THROT_EN | IOVA_34_EN | MTK_IOMMU_TYPE_MM |
-			  HAS_POWER_CLK | PT_BASE_ADDR_ONLY,
+			  HAS_POWER_CLK | PT_BASE_ADDR_ONLY | BOOT_FB_PRESERVE,
 	.inv_sel_reg    = REG_MMU_INV_SEL_GEN2,
 	.banks_num      = 1,
 	.banks_enable   = {true},
