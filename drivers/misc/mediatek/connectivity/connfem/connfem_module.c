@@ -38,7 +38,7 @@ struct connfem_cdev_context {
  *		    F U N C T I O N   D E C L A R A T I O N S
  ******************************************************************************/
 static int connfem_plat_probe(struct platform_device *pdev);
-static int connfem_plat_remove(struct platform_device *pdev);
+static void connfem_plat_remove(struct platform_device *pdev);
 
 static long connfem_dev_unlocked_ioctl(struct file *filp, unsigned int cmd,
 				       unsigned long arg);
@@ -455,7 +455,7 @@ probe_end:
 	return err;
 }
 
-static int connfem_plat_remove(struct platform_device *pdev)
+static void connfem_plat_remove(struct platform_device *pdev)
 {
 	struct connfem_context *cfm = NULL;
 
@@ -463,15 +463,13 @@ static int connfem_plat_remove(struct platform_device *pdev)
 	if (!cfm) {
 		pr_info("Remove, missing platform device data for '%s'",
 			pdev->name);
-		return -EOPNOTSUPP;
+		return;
 	}
 
 	if (connfem_ctx == cfm)
 		connfem_ctx = NULL;
 
 	cfm_context_free(cfm);
-
-	return 0;
 }
 
 static int __init connfem_mod_init(void)
