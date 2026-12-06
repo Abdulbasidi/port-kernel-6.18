@@ -35,4 +35,9 @@ static inline unsigned long map_util_perf(unsigned long util)
 }
 #endif /* CONFIG_CPU_FREQ */
 
+#if defined(CONFIG_CPU_FREQ_GOV_SCHEDUTIL) && defined(CONFIG_MTK_FPSGO_V3)
+/* FPSGO frame boost: extra delay for schedutil frequency decreases. */
+void schedutil_set_fpsgo_down_rate_limit_ns(int nsec);
+#endif
+
 #endif /* _LINUX_SCHED_CPUFREQ_H */

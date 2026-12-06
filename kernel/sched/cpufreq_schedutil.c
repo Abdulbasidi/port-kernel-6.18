@@ -60,6 +60,21 @@ struct sugov_cpu {
 
 static DEFINE_PER_CPU(struct sugov_cpu, sugov_cpu);
 
+#ifdef CONFIG_MTK_FPSGO_V3
+/* Stock FPSGO keeps frequency downshifts delayed independently of upshifts.
+ * The governor has one common rate limit, so retain an extra down-only
+ * delay for FBT without slowing urgent frequency increases.
+ */
+static unsigned int fpsgo_down_rate_limit_ns = NSEC_PER_MSEC;
+
+void schedutil_set_fpsgo_down_rate_limit_ns(int nsec)
+{
+	WRITE_ONCE(fpsgo_down_rate_limit_ns,
+		   nsec < 0 ? NSEC_PER_MSEC : (unsigned int)nsec);
+}
+EXPORT_SYMBOL_GPL(schedutil_set_fpsgo_down_rate_limit_ns);
+#endif
+
 /************************ Governor internals ***********************/
 
 static bool sugov_should_update_freq(struct sugov_policy *sg_policy, u64 time)
@@ -112,6 +127,10 @@ static bool sugov_should_update_freq(struct sugov_policy *sg_policy, u64 time)
 static bool sugov_update_next_freq(struct sugov_policy *sg_policy, u64 time,
 				   unsigned int next_freq)
 {
+#ifdef CONFIG_MTK_FPSGO_V3
+	bool force_update = sg_policy->need_freq_update;
+#endif
+
 	if (sg_policy->need_freq_update) {
 		sg_policy->need_freq_update = false;
 		/*
@@ -128,6 +147,19 @@ static bool sugov_update_next_freq(struct sugov_policy *sg_policy, u64 time,
 	} else if (sg_policy->next_freq == next_freq) {
 		return false;
 	}
+
+#ifdef CONFIG_MTK_FPSGO_V3
+	if (!force_update && next_freq < sg_policy->next_freq) {
+		s64 delay_ns = max_t(s64, sg_policy->freq_update_delay_ns,
+				     (s64)READ_ONCE(fpsgo_down_rate_limit_ns));
+
+		if (time - sg_policy->last_freq_update_time < delay_ns) {
+			/* Do not let the raw-frequency cache hide a deferred change. */
+			sg_policy->cached_raw_freq = 0;
+			return false;
+		}
+	}
+#endif
 
 	sg_policy->next_freq = next_freq;
 	sg_policy->last_freq_update_time = time;
