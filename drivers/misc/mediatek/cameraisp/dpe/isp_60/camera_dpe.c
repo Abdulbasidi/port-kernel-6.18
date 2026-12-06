@@ -37,6 +37,7 @@
 #include <media/v4l2-device.h>
 #include <media/videobuf2-v4l2.h>
 #include <media/v4l2-ioctl.h>
+#include <media/v4l2-fh.h>
 #include <linux/completion.h>
 #define KERNEL_DMA_BUFFER
 #ifdef KERNEL_DMA_BUFFER
@@ -4482,14 +4483,54 @@ EXIT:
 /*******************************************************************************
  * V4L2
  ******************************************************************************/
+/*
+ * Since 6.18 every V4L2 driver must attach a struct v4l2_fh to the file in
+ * .open (v4l2_open() fails with -ENODEV otherwise), and the core then treats
+ * file->private_data as that v4l2_fh. The V4L2 node keeps the per-open DPE
+ * user info next to the v4l2_fh; the misc chardev path (DPE_open() via
+ * DPE_fileOper) is unchanged and still stores the user info directly.
+ */
+struct dpe_v4l2_file {
+	struct v4l2_fh fh;
+	struct DPE_USER_INFO_STRUCT *user;
+};
+
+static struct DPE_USER_INFO_STRUCT *dpe_v4l2_user(struct file *file)
+{
+	return container_of(file_to_v4l2_fh(file), struct dpe_v4l2_file, fh)->user;
+}
+
 static int dpe_fop_open(struct file *filp)
 {
-	DPE_open(NULL, filp);
+	struct dpe_v4l2_file *vf;
+	int ret;
+
+	vf = kzalloc(sizeof(*vf), GFP_KERNEL);
+	if (!vf)
+		return -ENOMEM;
+
+	ret = DPE_open(NULL, filp);
+	if (ret) {
+		kfree(vf);
+		return ret;
+	}
+	vf->user = filp->private_data;
+
+	v4l2_fh_init(&vf->fh, video_devdata(filp));
+	v4l2_fh_add(&vf->fh, filp);
 	return 0;
 }
 static int dpe_fop_release(struct file *file)
 {
+	struct dpe_v4l2_file *vf =
+		container_of(file_to_v4l2_fh(file), struct dpe_v4l2_file, fh);
+
+	v4l2_fh_del(&vf->fh, file);
+	v4l2_fh_exit(&vf->fh);
+	/* DPE_release() frees the user info stored in private_data */
+	file->private_data = vf->user;
 	DPE_release(NULL, file);
+	kfree(vf);
 	return 0;
 }
 unsigned int dpe_fop_poll(struct file *file, poll_table *wait)
@@ -4498,7 +4539,7 @@ unsigned int dpe_fop_poll(struct file *file, poll_table *wait)
 	unsigned int buf_rdy;
 	unsigned long flags;
 	unsigned int p;
-	pUserInfo = (struct DPE_USER_INFO_STRUCT *) (file->private_data);
+	pUserInfo = dpe_v4l2_user(file);
 	poll_wait(file, &DPEInfo.WaitQueueHead, wait);
 	buf_rdy = DPE_GetIRQState(DPE_IRQ_TYPE_INT_DVP_ST,
 				0x0,
@@ -4542,7 +4583,7 @@ static int vidioc_qbuf(struct file *file, void *priv, struct v4l2_buffer *p)
 	unsigned int m_real_ReqNum, f;
 	LOG_DBG("[%s]buf address/len = 0x%lx/0x%x\n",
 		__func__, p->m.userptr,  p->length);
-	pUserInfo = (struct DPE_USER_INFO_STRUCT *) (file->private_data);
+	pUserInfo = dpe_v4l2_user(file);
 	ret = copy_from_user(&ureq, (void __user *)p->m.userptr, sizeof(ureq));
 	if (ret != 0)
 		goto EXIT;
