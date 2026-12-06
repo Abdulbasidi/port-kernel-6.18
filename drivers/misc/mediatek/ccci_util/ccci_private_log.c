@@ -25,13 +25,6 @@
 #include "ccci_util_log.h"
 #include "ccci_util_lib_reserved_mem.h"
 
-/* AEE/mrdump is not ported; stub so the extra dump buffers are simply not registered. */
-int __weak mrdump_mini_add_extra_file(unsigned long vaddr, unsigned long paddr,
-				      unsigned long size, const char *name)
-{
-	return 0;
-}
-
 
 
 /******************************************************************************/
