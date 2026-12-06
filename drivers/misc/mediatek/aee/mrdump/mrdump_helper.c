@@ -598,7 +598,8 @@ unsigned long aee_get_text(void)
 #if defined(CONFIG_ARM64)
 unsigned long aee_get_kimage_vaddr(void)
 {
-	return (unsigned long)kimage_vaddr;
+	/* kimage_vaddr always equals _text (see kaslr_offset()) */
+	return (unsigned long)_text;
 }
 #endif
 
