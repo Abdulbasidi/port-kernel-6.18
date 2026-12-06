@@ -1071,8 +1071,7 @@ int __init minitop_init(void)
 	if (!wq)
 		goto err;
 
-	hrtimer_init(&hrt, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	hrt.function = &mt_mini_top;
+	hrtimer_setup(&hrt, mt_mini_top, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	/* once everything is ready, hook into scheduler */
 #ifdef CONFIG_MTK_SCHED_RQAVG_KS

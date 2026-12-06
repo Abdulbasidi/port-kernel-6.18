@@ -372,8 +372,7 @@ int init_utch(struct proc_dir_entry *parent)
 		return -ENOMEM;
 	}
 
-	hrtimer_init(&hrt1, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	hrt1.function = &mt_touch_timeout;
+	hrtimer_setup(&hrt1, mt_touch_timeout, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	usrtch = proc_create("usrtch", 0664, usrtch_root, &Fops);
 	if (!usrtch) {

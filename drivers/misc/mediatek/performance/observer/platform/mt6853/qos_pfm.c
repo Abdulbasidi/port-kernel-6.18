@@ -270,8 +270,7 @@ int __init pob_qos_pfm_init(void)
 	if (_gpPOBQoSNtfWQ == NULL)
 		return -EFAULT;
 
-	hrtimer_init(&_pobqos_hrt, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	_pobqos_hrt.function = pobqos_hrt_cb;
+	hrtimer_setup(&_pobqos_hrt, pobqos_hrt_cb, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	register_qos_notifier(&pob_pfm_qos_notifier);
 

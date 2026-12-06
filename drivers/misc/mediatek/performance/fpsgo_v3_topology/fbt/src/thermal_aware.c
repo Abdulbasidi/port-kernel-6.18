@@ -514,8 +514,7 @@ static void update_cpu_info(void)
 
 void __init thrm_aware_init(struct kobject *dir_kobj)
 {
-	hrtimer_init(&hrt, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	hrt.function = &thrm_timer_func;
+	hrtimer_setup(&hrt, thrm_timer_func, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	wq = create_singlethread_workqueue("thrm_aware");
 
 	temp_th = 65;
