@@ -237,12 +237,12 @@ err_remove_qos:
 	return ret;
 }
 
-static int mtk_dram_ctrl_remove(struct platform_device *pdev)
+static void mtk_dram_ctrl_remove(struct platform_device *pdev)
 {
 	struct mtk_dram_ctrl *dram_ctrl = platform_get_drvdata(pdev);
 
 	if (!dram_ctrl)
-		return 0;
+		return;
 
 	/* Drain proc callbacks before devres frees their backing data. */
 	if (dram_ctrl->proc_dir) {
@@ -255,7 +255,6 @@ static int mtk_dram_ctrl_remove(struct platform_device *pdev)
 		mtk_pm_qos_remove_request(&ddr_request);
 
 	platform_set_drvdata(pdev, NULL);
-	return 0;
 }
 
 
