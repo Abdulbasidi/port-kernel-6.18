@@ -8,6 +8,7 @@
 */
 #include <linux/spinlock.h>
 #include <linux/slab.h>
+#include <linux/vmalloc.h>
 #include <linux/uaccess.h>
 #include <linux/workqueue.h>
 #include <linux/ratelimit.h>

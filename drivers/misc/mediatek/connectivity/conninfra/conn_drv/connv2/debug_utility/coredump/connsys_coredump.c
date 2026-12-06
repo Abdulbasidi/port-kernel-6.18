@@ -14,6 +14,7 @@
 #include <linux/mm.h>
 #include <linux/ratelimit.h>
 #include <linux/slab.h>
+#include <linux/vmalloc.h>
 #include <linux/time.h>
 #include <linux/timer.h>
 
