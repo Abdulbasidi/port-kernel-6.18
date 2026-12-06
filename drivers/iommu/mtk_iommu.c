@@ -9,7 +9,9 @@
 #include <linux/clk.h>
 #include <linux/component.h>
 #include <linux/device.h>
+#include <linux/dma-map-ops.h>
 #include <linux/err.h>
+#include <linux/genalloc.h>
 #include <linux/interrupt.h>
 #include <linux/io.h>
 #include <linux/iommu.h>
@@ -18,6 +20,7 @@
 #include <linux/list.h>
 #include <linux/mfd/syscon.h>
 #include <linux/module.h>
+#include <linux/mtk_apu_iommu.h>
 #include <linux/of_address.h>
 #include <linux/of_irq.h>
 #include <linux/of_platform.h>
@@ -34,6 +37,8 @@
 #include <linux/string_choices.h>
 #include <asm/barrier.h>
 #include <soc/mediatek/smi.h>
+
+#include "iommu-priv.h"
 
 #if IS_REACHABLE(CONFIG_MTK_APUSYS_SUPPORT) && IS_ENABLED(CONFIG_MACH_MT6877)
 #include "../misc/mediatek/apusys/power/2.0/apusys_power.h"
@@ -274,6 +279,7 @@ struct mtk_iommu_data {
 	phys_addr_t			protect_base; /* protect memory base */
 	struct reserved_mem		*boot_fb;
 	bool				apu_powered; /* Protected by bank[0].tlb_lock */
+	struct gen_pool			*apu_pools[3]; /* IOVA allocators, regions 1 and 2 */
 	struct mtk_iommu_suspend_reg	reg;
 	struct iommu_group		*m4u_group[MTK_IOMMU_GROUP_MAX];
 	bool                            enable_4GB;
@@ -1312,6 +1318,147 @@ static const struct component_master_ops mtk_iommu_com_ops = {
 	.unbind		= mtk_iommu_unbind,
 };
 
+/*
+ * Explicit mappings follow A34x vpu/4.5's allocator + iommu_map_sg path.
+ * Each firmware domain is reserved from generic DMA allocation, so static
+ * and dynamic firmware mappings share one allocator and cannot overlap.
+ */
+static struct mtk_iommu_data *mtk_apu_data(struct device *dev, int *domid)
+{
+	struct mtk_iommu_data *data;
+
+	/* fwspec has no ops pointer in 6.18; ask the IOMMU core who owns dev. */
+	if (!dev->iommu || !dev->iommu->iommu_dev ||
+	    dev_iommu_ops(dev) != &mtk_iommu_ops)
+		return ERR_PTR(-ENODEV);
+	data = dev_iommu_priv_get(dev);
+	if (!data || !MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU))
+		return ERR_PTR(-ENODEV);
+	*domid = mtk_iommu_get_iova_region_id(dev, data->plat_data);
+	if (*domid < 1 || *domid > 2)
+		return ERR_PTR(-EINVAL);
+	return data;
+}
+
+/* Prefer the firmware heap at 0x380000000 for dynamic VPU allocations. */
+static unsigned long mtk_apu_heap_fit(unsigned long *map, unsigned long size,
+				      unsigned long start, unsigned int nr,
+				      void *unused, struct gen_pool *pool,
+				      unsigned long base)
+{
+	unsigned long heap = (0x380000000ULL - base) >> PAGE_SHIFT;
+
+	return bitmap_find_next_zero_area(map, size, max(start, heap), nr, 0);
+}
+
+int mtk_apu_iommu_map(struct device *dev, struct scatterlist *sg,
+		      unsigned int nents, size_t size, dma_addr_t requested,
+		      dma_addr_t *iova)
+{
+	const struct mtk_iommu_iova_region *region;
+	struct mtk_iommu_data *data;
+	struct iommu_domain *domain;
+	struct genpool_data_fixed fixed;
+	struct gen_pool *pool;
+	struct scatterlist *entry;
+	unsigned long address;
+	size_t length = 0;
+	ssize_t mapped;
+	unsigned int j;
+	int domid;
+
+	if (!sg || !nents || !size || !IS_ALIGNED(size, PAGE_SIZE) || !iova)
+		return -EINVAL;
+	/* Do not map beyond the address range reserved in the allocator. */
+	for_each_sg(sg, entry, nents, j) {
+		if (!IS_ALIGNED(sg_phys(entry), PAGE_SIZE) ||
+		    !IS_ALIGNED(entry->length, PAGE_SIZE) ||
+		    entry->length > size - length)
+			return -EINVAL;
+		length += entry->length;
+	}
+	if (length != size)
+		return -EINVAL;
+	data = mtk_apu_data(dev, &domid);
+	if (IS_ERR(data))
+		return PTR_ERR(data);
+	domain = iommu_get_domain_for_dev(dev);
+	if (!domain)
+		return -ENODEV;
+	region = data->plat_data->iova_region + domid;
+	pool = data->apu_pools[domid];
+	if (requested) {
+		if (!IS_ALIGNED(requested, PAGE_SIZE) ||
+		    requested < region->iova_base ||
+		    requested - region->iova_base >= region->size ||
+		    size > region->size - (requested - region->iova_base))
+			return -ERANGE;
+		fixed.offset = requested - region->iova_base;
+		address = gen_pool_alloc_algo(pool, size, gen_pool_fixed_alloc, &fixed);
+		if (address && address != requested) {
+			gen_pool_free(pool, address, size);
+			return -EIO;
+		}
+	} else {
+		address = domid == 1 ? gen_pool_alloc_algo(pool, size,
+							    mtk_apu_heap_fit, NULL) : 0;
+		if (!address)
+			address = gen_pool_alloc(pool, size);
+	}
+	if (!address)
+		return -ENOSPC;
+
+	mapped = iommu_map_sg(domain, address, sg, nents,
+			      IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
+	if (mapped < 0 || mapped != size) {
+		/* iommu_map_sg already unwinds mappings when it returns an errno. */
+		if (mapped > 0)
+			iommu_unmap(domain, address, mapped);
+		gen_pool_free(pool, address, size);
+		return mapped < 0 ? mapped : -EIO;
+	}
+	*iova = address;
+	return 0;
+}
+EXPORT_SYMBOL_GPL(mtk_apu_iommu_map);
+
+void mtk_apu_iommu_unmap(struct device *dev, dma_addr_t iova, size_t size)
+{
+	struct mtk_iommu_data *data;
+	struct iommu_domain *domain;
+	int domid;
+
+	data = mtk_apu_data(dev, &domid);
+	if (WARN_ON(IS_ERR(data)))
+		return;
+	domain = iommu_get_domain_for_dev(dev);
+	if (WARN_ON(!domain))
+		return;
+	if (WARN_ON(iommu_unmap(domain, iova, size) != size))
+		return; /* Never reallocate an address whose unmap failed. */
+	gen_pool_free(data->apu_pools[domid], iova, size);
+}
+EXPORT_SYMBOL_GPL(mtk_apu_iommu_unmap);
+
+void mtk_apu_iommu_sync(struct device *dev, struct scatterlist *sg,
+			unsigned int nents, enum dma_data_direction direction,
+			bool for_cpu)
+{
+	struct scatterlist *entry;
+	unsigned int i;
+
+	if (dev_is_dma_coherent(dev))
+		return;
+	/* Explicit iommu_map_sg mappings do not belong to dma_map_sg's allocator. */
+	for_each_sg(sg, entry, nents, i) {
+		if (for_cpu)
+			arch_sync_dma_for_cpu(sg_phys(entry), entry->length, direction);
+		else
+			arch_sync_dma_for_device(sg_phys(entry), entry->length, direction);
+	}
+}
+EXPORT_SYMBOL_GPL(mtk_apu_iommu_sync);
+
 #if IS_REACHABLE(CONFIG_MTK_APUSYS_SUPPORT) && IS_ENABLED(CONFIG_MACH_MT6877)
 static struct mtk_iommu_data *mt6877_apu;
 
@@ -1330,6 +1477,77 @@ static void mtk_iommu_apu_restore_locked(struct mtk_iommu_data *data)
 	writel_relaxed(F_ALL_INVLD, bank->base + REG_MMU_INVALIDATE);
 	wmb(); /* Install the restored table before clients resume APU work. */
 }
+
+static bool mtk_iommu_apu_hw_ready(struct mtk_iommu_data *data, u32 ttbr)
+{
+	void __iomem *base = data->bank[0].base;
+	u32 misc_mask = F_MMU_COHERENCE_EN_MASK | F_MMU_IN_ORDER_WR_EN_MASK;
+	u32 int_mask = F_L2_MULIT_HIT_EN | F_TABLE_WALK_FAULT_INT_EN |
+		F_PREETCH_FIFO_OVERFLOW_INT_EN | F_MISS_FIFO_OVERFLOW_INT_EN |
+		F_PREFETCH_FIFO_ERR_INT_EN | F_MISS_FIFO_ERR_INT_EN;
+	u32 main_mask = F_INT_TRANSLATION_FAULT | F_INT_MAIN_MULTI_HIT_FAULT |
+		F_INT_INVALID_PA_FAULT | F_INT_ENTRY_REPLACEMENT_FAULT |
+		F_INT_TLB_MISS_FAULT | F_INT_MISS_TRANSACTION_FIFO_FAULT |
+		F_INT_PRETETCH_TRANSATION_FIFO_FAULT;
+	u32 protect = lower_32_bits(data->protect_base) |
+		      upper_32_bits(data->protect_base);
+
+	return readl(base + REG_MMU_PT_BASE_ADDR) == ttbr &&
+		readl(base + REG_MMU_IVRP_PADDR) == protect &&
+		readl(base + REG_MMU_DCM_DIS) == F_MMU_DCM &&
+		(readl(base + REG_MMU_MISC_CTRL) & misc_mask) == misc_mask &&
+		(readl(base + REG_MMU_CTRL_REG) & GENMASK(5, 4)) ==
+		 F_MMU_TF_PROT_TO_PROGRAM_ADDR &&
+		!(readl(base + REG_MMU_WR_LEN_CTRL) & F_MMU_WR_THROT_DIS_MASK) &&
+		(readl(base + REG_MMU_INT_CONTROL0) & int_mask) == int_mask &&
+		(readl(base + REG_MMU_INT_MAIN_CONTROL) & main_mask) == main_mask;
+}
+
+int mtk_apu_iommu_prepare(struct device *dev)
+{
+	struct mtk_iommu_data *data;
+	struct mtk_iommu_bank_data *bank;
+	struct mtk_iommu_domain *dom;
+	unsigned long flags;
+	u32 observed_ttbr, expected;
+	int domid, ret = 0;
+
+	data = mtk_apu_data(dev, &domid);
+	if (IS_ERR(data))
+		return PTR_ERR(data);
+	bank = &data->bank[0];
+
+	spin_lock_irqsave(&bank->tlb_lock, flags);
+	dom = bank->m4u_dom;
+	if (!data->apu_powered || !dom) {
+		ret = -EHOSTDOWN;
+		goto unlock;
+	}
+
+	expected = dom->cfg.arm_v7s_cfg.ttbr;
+	observed_ttbr = readl(bank->base + REG_MMU_PT_BASE_ADDR);
+	if (!observed_ttbr) {
+		/* Recover the existing table after hardware lost its register state. */
+		dev_warn_ratelimited(dev, "APU IOMMU lost its table; restoring 0x%x\n",
+				     expected);
+		mtk_iommu_apu_restore_locked(data);
+	} else if (observed_ttbr != expected) {
+		/* Never replace an unexpected live table used by another engine. */
+		dev_err(dev, "APU IOMMU table mismatch: 0x%x, expected 0x%x\n",
+			observed_ttbr, expected);
+		ret = -EIO;
+		goto unlock;
+	}
+
+	if (!mtk_iommu_apu_hw_ready(data, expected)) {
+		dev_err(dev, "APU IOMMU restore verification failed\n");
+		ret = -EIO;
+	}
+unlock:
+	spin_unlock_irqrestore(&bank->tlb_lock, flags);
+	return ret;
+}
+EXPORT_SYMBOL_GPL(mtk_apu_iommu_prepare);
 
 static void mtk_iommu_apu_power_on(void *unused)
 {
@@ -1361,10 +1579,27 @@ static int mtk_iommu_apu_register(struct mtk_iommu_data *data)
 {
 #if IS_REACHABLE(CONFIG_MTK_APUSYS_SUPPORT) && IS_ENABLED(CONFIG_MACH_MT6877)
 	struct mtk_iommu_bank_data *bank = &data->bank[0];
-	int ret;
+	const struct mtk_iommu_iova_region *region;
+	const char *pool_name;
+	int i, ret;
 
 	if (mt6877_apu)
 		return -EBUSY;
+	for (i = 1; i <= 2; i++) {
+		region = data->plat_data->iova_region + i;
+		/* Managed pool names must be unique within this IOMMU device. */
+		pool_name = i == 1 ? "vpu-code" : "reviser-vlm";
+		data->apu_pools[i] = devm_gen_pool_create(data->dev, PAGE_SHIFT,
+							  NUMA_NO_NODE, pool_name);
+		if (IS_ERR(data->apu_pools[i]))
+			return dev_err_probe(data->dev, PTR_ERR(data->apu_pools[i]),
+					     "failed to create %s IOVA pool\n", pool_name);
+		ret = gen_pool_add(data->apu_pools[i], region->iova_base,
+				   region->size, NUMA_NO_NODE);
+		if (ret)
+			return dev_err_probe(data->dev, ret,
+					     "failed to add %s IOVA range\n", pool_name);
+	}
 	/* Interrupts stay off until the APUSYS power driver powers APU on. */
 	ret = devm_request_irq(data->dev, bank->irq, mtk_iommu_isr, 0,
 			       dev_name(data->dev), bank);
