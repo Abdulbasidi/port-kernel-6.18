@@ -26,6 +26,7 @@
 #include <linux/of.h>
 #include <linux/sched_clock.h>
 #include <linux/slab.h>
+#include <clocksource/timer-mediatek.h>
 #include "timer-of.h"
 
 #define TIMER_CLK_EVT           (1)
