@@ -60,6 +60,7 @@ CONFIG_MACH_MT6877=y
 # MTK_PLATFORM is used by drivers/misc/mediatek/Makefile to derive the
 # -I path that exposes mach/upmu_sw.h and the rest of mt-plat/mt6877.
 CONFIG_MTK_PLATFORM="mt6877"
+# CONFIG_SCHED_SMT is not set
 CONFIG_SCHED_MC=y
 CONFIG_NR_CPUS=8
 CONFIG_PARAVIRT_TIME_ACCOUNTING=y
