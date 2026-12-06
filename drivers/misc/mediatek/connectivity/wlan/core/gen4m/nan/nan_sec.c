@@ -662,7 +662,7 @@ nan_sec_wpa_eapol_key_mic(const u8 *key, size_t key_len, u32 cipher,
 	DBGLOG(NAN, VOC, "cipher:%d\n", cipher);
 
 	if (cipher == NAN_CIPHER_SUITE_ID_NCS_SK_GCM_256) {
-		if (hmac_sha384(key, key_len, buf, len, hash)) {
+		if (nan_rdf_hmac_sha384(key, key_len, buf, len, hash)) {
 			DBGLOG(NAN, INFO, "ERROR! hmac_sha384() failed");
 			return WLAN_STATUS_FAILURE;
 		}
@@ -673,7 +673,7 @@ nan_sec_wpa_eapol_key_mic(const u8 *key, size_t key_len, u32 cipher,
 			dumpMemory8(mic, NCS_SK_256_MIC_LEN);
 	} else {
 		/* NAN_CIPHER_SUITE_ID_NCS_SK_CCM_128 */
-		if (hmac_sha256(key, key_len, buf, len, hash)) {
+		if (nan_rdf_hmac_sha256(key, key_len, buf, len, hash)) {
 			DBGLOG(NAN, INFO, "ERROR! hmac_sha256() failed");
 			return WLAN_STATUS_FAILURE;
 		}
