@@ -2004,10 +2004,9 @@ static int mtk_jpeg_probe(struct platform_device *pdev)
 	//	return ret;
 	//}
 
-	res = platform_get_resource(pdev, IORESOURCE_IRQ, 0);
 	jpeg->irq[0] = platform_get_irq(pdev, 0);
 	pr_info("%s irq0 %d\n", __func__, jpeg->irq[0]);
-	if (!res || jpeg->irq[0] < 0) {
+	if (jpeg->irq[0] < 0) {
 		v4l2_err(&jpeg->v4l2_dev, "Failed to get jpeg_irq %d.\n",
 			jpeg->irq[0]);
 		ret = -EINVAL;
