@@ -40,6 +40,8 @@
 
 /* for rps */
 #include <linux/netdevice.h>
+#include <net/gro.h>
+#include <net/rps.h>
 #if KERNEL_VERSION(6, 6, 0) <= CFG80211_VERSION_CODE
 #include <net/netdev_rx_queue.h>
 #endif
@@ -1879,6 +1881,9 @@ uint32_t kal_is_skb_gro(struct ADAPTER *prAdapter, uint8_t ucBssIdx)
 
 static inline void napi_gro_flush_list(struct napi_struct *napi)
 {
+#if KERNEL_VERSION(6, 18, 0) <= CFG80211_VERSION_CODE
+	gro_flush_normal(&napi->gro, false);
+#else
 	napi_gro_flush(napi, false);
 #if KERNEL_VERSION(5, 4, 0) <= CFG80211_VERSION_CODE
 	if (napi->rx_count) {
@@ -1886,6 +1891,7 @@ static inline void napi_gro_flush_list(struct napi_struct *napi)
 		INIT_LIST_HEAD(&napi->rx_list);
 		napi->rx_count = 0;
 	}
+#endif
 #endif
 }
 
@@ -1923,7 +1929,10 @@ void kal_gro_flush(struct ADAPTER *prAdapter)
 		prWifiVar->ucGROFlushTimeout)) {
 		napi_gro_flush(&prGlueInfo->napi, false);
 		DBGLOG_LIMITED(INIT, TRACE, "napi_gro_flush.\n");
-#if KERNEL_VERSION(5, 4, 0) <= CFG80211_VERSION_CODE
+#if KERNEL_VERSION(6, 18, 0) <= CFG80211_VERSION_CODE
+		prGlueInfo->u4PendingFlushNum =
+			prGlueInfo->napi.gro.rx_count;
+#elif KERNEL_VERSION(5, 4, 0) <= CFG80211_VERSION_CODE
 		prGlueInfo->u4PendingFlushNum =
 			prGlueInfo->napi.rx_count;
 #else
@@ -8490,7 +8499,7 @@ u_int8_t kalSendUevent(const char *src)
 	DBGLOG(INIT, INFO, "Send UEvent = %s\n", src);
 
 	/*send uevent*/
-	strlcpy(event_string, src, sizeof(event_string));
+	strscpy(event_string, src, sizeof(event_string));
 	if (event_string[0] == '\0') { /*string is null*/
 		return FALSE;
 	}
@@ -12046,7 +12055,9 @@ void kalIndicateChannelSwitch(struct GLUE_INFO *prGlueInfo,
 
 	cfg80211_chandef_create(&chandef, prChannel, rChannelType);
 
-#if (KERNEL_VERSION(6, 3, 0) <= CFG80211_VERSION_CODE)
+#if (KERNEL_VERSION(6, 18, 0) <= CFG80211_VERSION_CODE)
+	cfg80211_ch_switch_notify(prDevHandler, &chandef, linkIdx);
+#elif (KERNEL_VERSION(6, 3, 0) <= CFG80211_VERSION_CODE)
 	cfg80211_ch_switch_notify(prDevHandler, &chandef,
 		linkIdx, 0);
 #elif (CFG_ADVANCED_80211_MLO == 1)
@@ -13970,7 +13981,7 @@ void kalSetThreadSchPolicyPriority(struct GLUE_INFO *prGlueInfo)
 }
 
 #if KERNEL_VERSION(5, 4, 0) <= CFG80211_VERSION_CODE
-MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
+MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 #endif
 
 #if CFG_SUPPORT_RX_GRO
@@ -14020,7 +14031,7 @@ uint8_t kalRxGroInit(struct net_device *prDev)
 void kalNapiThreadedInit(struct GLUE_INFO *prGlueInfo)
 {
 #if KERNEL_VERSION(5, 15, 0) <= CFG80211_VERSION_CODE
-	if (dev_set_threaded(&prGlueInfo->dummy_dev, TRUE) != 0) {
+	if (dev_set_threaded(GLUE_DUMMY_NETDEV(prGlueInfo), TRUE) != 0) {
 		prGlueInfo->napi_thread = NULL;
 		DBGLOG(INIT, ERROR, "Napi Threaded Init Fail\n");
 	} else {
@@ -14044,12 +14055,20 @@ uint8_t kalNapiInit(struct GLUE_INFO *prGlueInfo)
 	spin_lock_init(&prGlueInfo->napi_spinlock);
 	skb_queue_head_init(&prGlueInfo->rRxNapiSkbQ);
 	/* use dummy device to register napi */
+#if KERNEL_VERSION(6, 7, 0) <= CFG80211_VERSION_CODE
+	prGlueInfo->dummy_dev = alloc_netdev_dummy(0);
+	if (!prGlueInfo->dummy_dev) {
+		DBGLOG(INIT, ERROR, "Napi dummy netdev alloc fail\n");
+		return 1;
+	}
+#else
 	init_dummy_netdev(&prGlueInfo->dummy_dev);
+#endif
 #if (KERNEL_VERSION(6, 1, 0) <= LINUX_VERSION_CODE)
-	netif_napi_add(&prGlueInfo->dummy_dev, &prGlueInfo->napi,
+	netif_napi_add(GLUE_DUMMY_NETDEV(prGlueInfo), &prGlueInfo->napi,
 			kalNapiPoll);
 #else
-	netif_napi_add(&prGlueInfo->dummy_dev, &prGlueInfo->napi,
+	netif_napi_add(GLUE_DUMMY_NETDEV(prGlueInfo), &prGlueInfo->napi,
 			kalNapiPoll, NAPI_POLL_WEIGHT);
 #endif
 #if CFG_SUPPORT_RX_NAPI_THREADED
@@ -14068,6 +14087,10 @@ uint8_t kalNapiUninit(struct GLUE_INFO *prGlueInfo)
 #if CFG_SUPPORT_RX_NAPI_THREADED
 	kalNapiThreadedUninit(prGlueInfo);
 #endif /* CFG_SUPPORT_RX_NAPI_THREADED */
+#if KERNEL_VERSION(6, 7, 0) <= CFG80211_VERSION_CODE
+	free_netdev(prGlueInfo->dummy_dev);
+	prGlueInfo->dummy_dev = NULL;
+#endif
 	DBGLOG(INIT, TRACE, "Napi Uninit Done\n");
 	return 0;
 }

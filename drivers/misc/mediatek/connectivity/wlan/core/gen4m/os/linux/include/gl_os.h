@@ -155,6 +155,12 @@
 #define CFG80211_VERSION_CODE LINUX_VERSION_CODE
 #endif
 
+#if KERNEL_VERSION(6, 7, 0) <= CFG80211_VERSION_CODE
+#define GLUE_DUMMY_NETDEV(_prGlueInfo) ((_prGlueInfo)->dummy_dev)
+#else
+#define GLUE_DUMMY_NETDEV(_prGlueInfo) (&(_prGlueInfo)->dummy_dev)
+#endif
+
 #include "version.h"
 #include "config.h"
 
@@ -918,7 +924,12 @@ struct GLUE_INFO {
 #endif /* CFG_SUPPORT_TASKLET_FREE_MSDU */
 
 #if CFG_SUPPORT_RX_GRO
+#if KERNEL_VERSION(6, 7, 0) <= CFG80211_VERSION_CODE
+	/* init_dummy_netdev() is gone, the dummy device is allocated */
+	struct net_device *dummy_dev;
+#else
 	struct net_device dummy_dev;
+#endif
 	struct napi_struct napi;
 	OS_SYSTIME tmGROFlushTimeout;
 	spinlock_t napi_spinlock;
