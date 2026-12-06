@@ -8,6 +8,8 @@
 #include <linux/mutex.h>
 #include <linux/sched/hotplug.h>
 
+#include "ruby_prefer.h"
+
 struct cpumask __cpu_isolated_mask;
 EXPORT_SYMBOL_GPL(__cpu_isolated_mask);
 
