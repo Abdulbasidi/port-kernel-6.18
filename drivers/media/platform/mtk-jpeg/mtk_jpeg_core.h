@@ -11,6 +11,14 @@
 #include <media/v4l2-ctrls.h>
 #include <media/v4l2-device.h>
 #include <media/v4l2-fh.h>
+
+/*
+ * Driver private JPEG controls. They are used by mtk_jpeg_core.c but were
+ * never defined in any 6.6 header. Placed after the last mainline control
+ * of the JPEG class (V4L2_CID_JPEG_ACTIVE_MARKER, base + 4).
+ */
+#define V4L2_CID_JPEG_ENABLE_EXIF	(V4L2_CID_JPEG_CLASS_BASE + 5)
+#define V4L2_CID_JPEG_DST_OFFSET	(V4L2_CID_JPEG_CLASS_BASE + 6)
 #include "mmdvfs_pmqos.h"
 
 
