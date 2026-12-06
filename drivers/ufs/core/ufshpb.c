@@ -9,7 +9,7 @@
  *	Jinyoung Choi <j-young.choi@samsung.com>
  */
 
-#include <asm/unaligned.h>
+#include <linux/unaligned.h>
 #include <linux/async.h>
 #include <linux/delay.h>
 #include <scsi/scsi_cmnd.h>

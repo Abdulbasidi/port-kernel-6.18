@@ -9,7 +9,7 @@
  * the 6.6 core continues to own its generic WriteBooster state machine.
  */
 
-#include <asm/unaligned.h>
+#include <linux/unaligned.h>
 #include <linux/blkdev.h>
 #include <linux/delay.h>
 #include <linux/jiffies.h>

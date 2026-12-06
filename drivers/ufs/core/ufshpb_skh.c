@@ -18,7 +18,7 @@
 #include <ufs/ufshcd.h>
 #include <ufs/ufshpb_skh.h>
 #include "ufshcd-priv.h"
-#include <asm/unaligned.h>
+#include <linux/unaligned.h>
 
 u32 skhpb_debug_mask = SKHPB_LOG_ERR | SKHPB_LOG_INFO;
 //u32 skhpb_debug_mask = SKHPB_LOG_ERR | SKHPB_LOG_INFO | SKHPB_LOG_DEBUG | SKHPB_LOG_HEX;
