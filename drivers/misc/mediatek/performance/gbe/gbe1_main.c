@@ -3,6 +3,7 @@
  * Copyright (C) 2021 MediaTek Inc.
  */
 #include <linux/sched/clock.h>
+#include <linux/sched/signal.h>
 #include <linux/sched/mm.h>
 #include <linux/sched/numa_balancing.h>
 #include <linux/sched/task_stack.h>
@@ -18,6 +19,7 @@
 #include <linux/unistd.h>
 #include <linux/module.h>
 #include <linux/sched.h>
+#include <linux/sched/signal.h>
 #include <linux/slab.h>
 #include "gbe1_usedext.h"
 #include "fstb_usedext.h"
