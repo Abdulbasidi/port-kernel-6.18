@@ -331,8 +331,6 @@ CONFIG_PCIEAER=y
 CONFIG_PCI_IOV=y
 # CONFIG_VGA_ARB is not set
 CONFIG_PCI_HOST_GENERIC=y
-CONFIG_PCIE_KIRIN=y
-CONFIG_PCIE_DW_PLAT_EP=y
 CONFIG_PCIE_QCOM=y
 CONFIG_PCI_ENDPOINT=y
 CONFIG_EXTRA_FIRMWARE="valhall-1691526.wa goodix_cfg_group_m16_GVO.bin goodix_cfg_group_m16_TM.bin goodix_firmware_m16_GVO.bin goodix_firmware_m16_TM.bin focaltech_ts_fw.bin"
