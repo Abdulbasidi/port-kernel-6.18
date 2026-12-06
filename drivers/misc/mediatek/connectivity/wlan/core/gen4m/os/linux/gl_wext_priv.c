@@ -148,7 +148,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		OID_802_3_CURRENT_ADDRESS,
 		DISP_STRING("OID_802_3_CURRENT_ADDRESS"),
 		TRUE, TRUE, ENUM_OID_DRIVER_CORE, 6,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryCurrentAddr,
+		(void *)wlanoidQueryCurrentAddr,
 		NULL
 	},
 
@@ -162,7 +162,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_802_11_SUPPORTED_RATES"),
 		TRUE, FALSE, ENUM_OID_DRIVER_CORE,
 		(sizeof(uint8_t) * PARAM_MAX_LEN_RATES_EX),
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQuerySupportedRates,
+		(void *)wlanoidQuerySupportedRates,
 		NULL
 	}
 	,
@@ -180,7 +180,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		TRUE, FALSE, ENUM_OID_GLUE_EXTENSION,
 		sizeof(enum PARAM_DEVICE_POWER_STATE),
 		NULL,
-		(PFN_OID_HANDLER_FUNC_REQ) reqExtSetAcpiDevicePowerState
+		(void *)reqExtSetAcpiDevicePowerState
 	}
 	,
 
@@ -189,7 +189,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		OID_CUSTOM_OID_INTERFACE_VERSION,
 		DISP_STRING("OID_CUSTOM_OID_INTERFACE_VERSION"),
 		TRUE, FALSE, ENUM_OID_DRIVER_CORE, 4,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryOidInterfaceVersion,
+		(void *)wlanoidQueryOidInterfaceVersion,
 		NULL
 	}
 	,
@@ -198,16 +198,16 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_CUSTOM_MCR_RW"),
 		TRUE, TRUE, ENUM_OID_DRIVER_CORE,
 		sizeof(struct PARAM_CUSTOM_MCR_RW_STRUCT),
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryMcrRead,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidSetMcrWrite}
+		(void *)wlanoidQueryMcrRead,
+		(void *)wlanoidSetMcrWrite}
 	,
 	{
 		OID_CUSTOM_EEPROM_RW,
 		DISP_STRING("OID_CUSTOM_EEPROM_RW"),
 		TRUE, TRUE, ENUM_OID_DRIVER_CORE,
 		sizeof(struct PARAM_CUSTOM_EEPROM_RW_STRUCT),
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryEepromRead,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidSetEepromWrite
+		(void *)wlanoidQueryEepromRead,
+		(void *)wlanoidSetEepromWrite
 	}
 	,
 	{
@@ -215,8 +215,8 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_CUSTOM_SW_CTRL"),
 		TRUE, TRUE, ENUM_OID_DRIVER_CORE,
 		sizeof(struct PARAM_CUSTOM_SW_CTRL_STRUCT),
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQuerySwCtrlRead,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidSetSwCtrlWrite
+		(void *)wlanoidQuerySwCtrlRead,
+		(void *)wlanoidSetSwCtrlWrite
 	}
 	,
 #if CFG_SUPPORT_QA_TOOL
@@ -225,7 +225,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_CUSTOM_TEST_MODE"),
 		FALSE, FALSE, ENUM_OID_DRIVER_CORE, 0,
 		NULL,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidRftestSetTestMode
+		(void *)wlanoidRftestSetTestMode
 	}
 	,
 	{
@@ -233,7 +233,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_CUSTOM_ABORT_TEST_MODE"),
 		FALSE, FALSE, ENUM_OID_DRIVER_CORE, 0,
 		NULL,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidRftestSetAbortTestMode
+		(void *)wlanoidRftestSetAbortTestMode
 	}
 	,
 	{
@@ -246,8 +246,8 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		 * sizeof(PARAM_MTK_WIFI_TEST_STRUCT_T),
 		 */
 		FALSE, FALSE, ENUM_OID_DRIVER_CORE, 0,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidRftestQueryAutoTest,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidRftestSetAutoTest
+		(void *)wlanoidRftestQueryAutoTest,
+		(void *)wlanoidRftestSetAutoTest
 	}
 	,
 	{
@@ -255,7 +255,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_CUSTOM_TEST_ICAP_MODE"),
 		FALSE, FALSE, ENUM_OID_DRIVER_CORE, 0,
 		NULL,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidRftestSetTestIcapMode
+		(void *)wlanoidRftestSetTestIcapMode
 	}
 	,
 #endif
@@ -267,8 +267,8 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		OID_CUSTOM_BWCS_CMD,
 		DISP_STRING("OID_CUSTOM_BWCS_CMD"),
 		FALSE, FALSE, ENUM_OID_DRIVER_CORE, sizeof(struct PTA_IPC),
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryBT,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidSetBT
+		(void *)wlanoidQueryBT,
+		(void *)wlanoidSetBT
 	}
 	,
 #endif
@@ -277,15 +277,15 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_CUSTOM_MTK_NVRAM_RW"),
 		TRUE, TRUE, ENUM_OID_DRIVER_CORE,
 		sizeof(struct PARAM_CUSTOM_EEPROM_RW_STRUCT),
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryNvramRead,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidSetNvramWrite}
+		(void *)wlanoidQueryNvramRead,
+		(void *)wlanoidSetNvramWrite}
 	,
 	{
 		OID_CUSTOM_CFG_SRC_TYPE,
 		DISP_STRING("OID_CUSTOM_CFG_SRC_TYPE"),
 		TRUE, FALSE, ENUM_OID_DRIVER_CORE,
 		sizeof(enum ENUM_CFG_SRC_TYPE),
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryCfgSrcType,
+		(void *)wlanoidQueryCfgSrcType,
 		NULL
 	}
 	,
@@ -294,7 +294,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_CUSTOM_EEPROM_TYPE"),
 		TRUE, FALSE, ENUM_OID_DRIVER_CORE,
 		sizeof(enum ENUM_EEPROM_TYPE),
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryEepromType,
+		(void *)wlanoidQueryEepromType,
 		NULL
 	}
 	,
@@ -304,7 +304,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_802_11_WAPI_MODE"),
 		FALSE, TRUE, ENUM_OID_DRIVER_CORE, 4,
 		NULL,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidSetWapiMode
+		(void *)wlanoidSetWapiMode
 	}
 	,
 	{
@@ -312,7 +312,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_802_11_WAPI_ASSOC_INFO"),
 		FALSE, FALSE, ENUM_OID_DRIVER_CORE, 0,
 		NULL,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidSetWapiAssocInfo
+		(void *)wlanoidSetWapiAssocInfo
 	}
 	,
 	{
@@ -321,7 +321,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		FALSE, FALSE, ENUM_OID_DRIVER_CORE,
 		sizeof(struct PARAM_WPI_KEY),
 		NULL,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidSetWapiKey
+		(void *)wlanoidSetWapiKey
 	}
 	,
 #endif
@@ -332,7 +332,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_CUSTOM_LOWLATENCY_MODE"),
 		FALSE, FALSE, ENUM_OID_DRIVER_CORE, sizeof(uint32_t) * 7,
 		NULL,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidSetLowLatencyMode
+		(void *)wlanoidSetLowLatencyMode
 	}
 	,
 #endif /* CFG_SUPPORT_LOWLATENCY_MODE */
@@ -341,7 +341,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_IPC_WIFI_LOG_UI"),
 		TRUE, FALSE, ENUM_OID_DRIVER_CORE,
 		sizeof(struct PARAM_WIFI_LOG_LEVEL_UI),
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryWifiLogLevelSupport,
+		(void *)wlanoidQueryWifiLogLevelSupport,
 		NULL
 	}
 	,
@@ -350,8 +350,8 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 		DISP_STRING("OID_IPC_WIFI_LOG_LEVEL"),
 		TRUE, FALSE, ENUM_OID_DRIVER_CORE,
 		sizeof(struct PARAM_WIFI_LOG_LEVEL),
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryWifiLogLevel,
-		(PFN_OID_HANDLER_FUNC_REQ) wlanoidSetWifiLogLevel
+		(void *)wlanoidQueryWifiLogLevel,
+		(void *)wlanoidSetWifiLogLevel
 	}
 	,
 #if CFG_SUPPORT_ANT_SWAP
@@ -359,7 +359,7 @@ static struct WLAN_REQ_ENTRY arWlanOidReqTable[] = {
 	OID_CUSTOM_QUERY_ANT_SWAP_CAPABILITY,	/* 0xFFA0CD00 */
 	DISP_STRING("OID_CUSTOM_QUERY_ANT_SWAP_CAPABILITY"),
 	TRUE, FALSE, ENUM_OID_DRIVER_CORE, sizeof(uint32_t),
-	(PFN_OID_HANDLER_FUNC_REQ) wlanoidQueryAntennaSwap,
+	(void *)wlanoidQueryAntennaSwap,
 	NULL
 	}
 	,
@@ -2280,13 +2280,15 @@ priv_set_ndis(struct net_device *prNetDev,
 
 	if (prWlanReqEntry->eOidMethod == ENUM_OID_GLUE_ONLY) {
 		/* GLUE sw info only */
-		status = prWlanReqEntry->pfOidSetHandler(prGlueInfo,
+		status = ((PFN_OID_HANDLER_FUNC_GLUE)
+				prWlanReqEntry->pfOidSetHandler)(prGlueInfo,
 				prNdisReq->ndisOidContent,
 				prNdisReq->inNdisOidlength, &u4SetInfoLen);
 	} else if (prWlanReqEntry->eOidMethod ==
 		   ENUM_OID_GLUE_EXTENSION) {
 		/* multiple sw operations */
-		status = prWlanReqEntry->pfOidSetHandler(prGlueInfo,
+		status = ((PFN_OID_HANDLER_FUNC_GLUE)
+				prWlanReqEntry->pfOidSetHandler)(prGlueInfo,
 				prNdisReq->ndisOidContent,
 				prNdisReq->inNdisOidlength, &u4SetInfoLen);
 	} else if (prWlanReqEntry->eOidMethod ==
@@ -2422,13 +2424,15 @@ priv_get_ndis(struct net_device *prNetDev,
 
 	if (prWlanReqEntry->eOidMethod == ENUM_OID_GLUE_ONLY) {
 		/* GLUE sw info only */
-		status = prWlanReqEntry->pfOidQueryHandler(prGlueInfo,
+		status = ((PFN_OID_HANDLER_FUNC_GLUE)
+				prWlanReqEntry->pfOidQueryHandler)(prGlueInfo,
 				prNdisReq->ndisOidContent,
 				prNdisReq->inNdisOidlength, &u4BufLen);
 	} else if (prWlanReqEntry->eOidMethod ==
 		   ENUM_OID_GLUE_EXTENSION) {
 		/* multiple sw operations */
-		status = prWlanReqEntry->pfOidQueryHandler(prGlueInfo,
+		status = ((PFN_OID_HANDLER_FUNC_GLUE)
+				prWlanReqEntry->pfOidQueryHandler)(prGlueInfo,
 				prNdisReq->ndisOidContent,
 				prNdisReq->inNdisOidlength, &u4BufLen);
 	} else if (prWlanReqEntry->eOidMethod ==

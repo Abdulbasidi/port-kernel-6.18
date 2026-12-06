@@ -302,8 +302,11 @@ extern struct sock *nl_sk;
 	(EV_WLAN_MULTIAP_START + 0x0f)
 #endif /*CFG_AP_80211KVR_INTERFACE*/
 
-typedef uint32_t(*PFN_OID_HANDLER_FUNC_REQ) (
-	void *prAdapter,
+/* Handler type for ENUM_OID_GLUE_ONLY and ENUM_OID_GLUE_EXTENSION entries.
+ * ENUM_OID_DRIVER_CORE entries use PFN_OID_HANDLER_FUNC (struct ADAPTER *).
+ */
+typedef uint32_t(*PFN_OID_HANDLER_FUNC_GLUE) (
+	struct GLUE_INFO *prGlueInfo,
 	void *pvBuf, uint32_t u4BufLen,
 	uint32_t *pu4OutInfoLen);
 
@@ -321,8 +324,12 @@ struct WLAN_REQ_ENTRY {
 	u_int8_t fgSetBufLenChecking;
 	enum ENUM_OID_METHOD eOidMethod;
 	uint32_t u4InfoBufLen;
-	PFN_OID_HANDLER_FUNC_REQ pfOidQueryHandler; /* PFN_OID_HANDLER_FUNC */
-	PFN_OID_HANDLER_FUNC_REQ pfOidSetHandler; /* PFN_OID_HANDLER_FUNC */
+	/* PFN_OID_HANDLER_FUNC or PFN_OID_HANDLER_FUNC_GLUE, see eOidMethod.
+	 * Kept as a plain pointer and cast to the exact type before the call,
+	 * so that the indirect calls match the callee type (kCFI).
+	 */
+	void *pfOidQueryHandler;
+	void *pfOidSetHandler;
 };
 
 struct NDIS_TRANSPORT_STRUCT {
