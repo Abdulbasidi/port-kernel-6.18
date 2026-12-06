@@ -157,6 +157,12 @@ static inline struct mtk_jpeg_ctx *mtk_jpeg_fh_to_ctx(struct v4l2_fh *fh)
 	return container_of(fh, struct mtk_jpeg_ctx, fh);
 }
 
+static inline struct vb2_buffer *mtk_jpeg_vbuf_to_vb2(
+						struct vb2_v4l2_buffer *vbuf)
+{
+	return vbuf ? &vbuf->vb2_buf : NULL;
+}
+
 static inline struct mtk_jpeg_src_buf *mtk_jpeg_vb2_to_srcbuf(
 							struct vb2_buffer *vb)
 {
@@ -985,8 +991,8 @@ end:
 
 static const struct v4l2_ioctl_ops mtk_jpeg_ioctl_ops = {
 	.vidioc_querycap                = mtk_jpeg_querycap,
-	.vidioc_enum_fmt_vid_cap_mplane = mtk_jpeg_enum_fmt_vid_cap,
-	.vidioc_enum_fmt_vid_out_mplane = mtk_jpeg_enum_fmt_vid_out,
+	.vidioc_enum_fmt_vid_cap         = mtk_jpeg_enum_fmt_vid_cap,
+	.vidioc_enum_fmt_vid_out         = mtk_jpeg_enum_fmt_vid_out,
 	.vidioc_try_fmt_vid_cap_mplane	= mtk_jpeg_try_fmt_vid_cap_mplane,
 	.vidioc_try_fmt_vid_out_mplane	= mtk_jpeg_try_fmt_vid_out_mplane,
 	.vidioc_g_fmt_vid_cap_mplane    = mtk_jpeg_g_fmt_vid_mplane,
@@ -1300,7 +1306,7 @@ static void mtk_jpeg_stop_streaming(struct vb2_queue *q)
 	    ctx->jpeg->mode == MTK_JPEG_DEC) {
 		struct mtk_jpeg_src_buf *src_buf;
 
-		vb = v4l2_m2m_next_src_buf(ctx->fh.m2m_ctx);
+		vb = mtk_jpeg_vbuf_to_vb2(v4l2_m2m_next_src_buf(ctx->fh.m2m_ctx));
 		src_buf = mtk_jpeg_vb2_to_srcbuf(vb);
 		mtk_jpeg_set_queue_data(ctx, &src_buf->dec_param);
 		ctx->state = MTK_JPEG_RUNNING;
@@ -1404,8 +1410,8 @@ static void mtk_jpeg_device_run(void *priv)
 	struct mtk_jpeg_enc_fb enc_fb;
 	int i;
 
-	src_buf = v4l2_m2m_next_src_buf(ctx->fh.m2m_ctx);
-	dst_buf = v4l2_m2m_next_dst_buf(ctx->fh.m2m_ctx);
+	src_buf = mtk_jpeg_vbuf_to_vb2(v4l2_m2m_next_src_buf(ctx->fh.m2m_ctx));
+	dst_buf = mtk_jpeg_vbuf_to_vb2(v4l2_m2m_next_dst_buf(ctx->fh.m2m_ctx));
 	if (src_buf == NULL || dst_buf == NULL) {
 		pr_info("null buffer pointer");
 		return;
@@ -1669,8 +1675,8 @@ static irqreturn_t mtk_jpeg_irq(int irq, void *priv)
 
 	pr_info("%s id %d+", __func__, ctx->coreid);
 
-	src_buf = v4l2_m2m_src_buf_remove(ctx->fh.m2m_ctx);
-	dst_buf = v4l2_m2m_dst_buf_remove(ctx->fh.m2m_ctx);
+	src_buf = mtk_jpeg_vbuf_to_vb2(v4l2_m2m_src_buf_remove(ctx->fh.m2m_ctx));
+	dst_buf = mtk_jpeg_vbuf_to_vb2(v4l2_m2m_dst_buf_remove(ctx->fh.m2m_ctx));
 
 	if (src_buf == NULL || dst_buf == NULL) {
 		pr_info("%s null src or dst buffer\n", __func__);
@@ -2087,7 +2093,7 @@ static int mtk_jpeg_probe(struct platform_device *pdev)
 	jpeg->vfd_jpeg->device_caps = V4L2_CAP_STREAMING |
 				      V4L2_CAP_VIDEO_M2M_MPLANE;
 
-	ret = video_register_device(jpeg->vfd_jpeg, VFL_TYPE_GRABBER, -1);
+	ret = video_register_device(jpeg->vfd_jpeg, VFL_TYPE_VIDEO, -1);
 	if (ret) {
 		v4l2_err(&jpeg->v4l2_dev, "Failed to register video device\n");
 		goto err_vfd_jpeg_register;
