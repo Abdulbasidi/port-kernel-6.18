@@ -716,7 +716,7 @@ int fbt_cluster_X2Y(int cluster, unsigned long input, enum sugov_type in_type,
 		freq = input;
 	} else if (in_type == CAP) {
 		freq = mult_frac(input, policy->cpuinfo.max_freq,
-				capacity_orig_of(cpu));
+				arch_scale_cpu_capacity(cpu));
 	}
 
 	if (out_type == OPP) {
@@ -727,7 +727,7 @@ int fbt_cluster_X2Y(int cluster, unsigned long input, enum sugov_type in_type,
 	} else if (out_type == FREQ) {
 		output = freq;
 	} else if (out_type == CAP) {
-		output = mult_frac(freq, capacity_orig_of(cpu),
+		output = mult_frac(freq, arch_scale_cpu_capacity(cpu),
 				   policy->cpuinfo.max_freq);
 	}
 put_policy:

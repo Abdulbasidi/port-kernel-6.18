@@ -2223,7 +2223,7 @@ static void update_cpu_info(void)
 	for (cluster = 0; cluster < g_cluster_num ; cluster++) {
 		for_each_possible_cpu(cpu) {
 			if (arch_cpu_cluster_id(cpu) == cluster)
-				cap_orig = capacity_orig_of(cpu);
+				cap_orig = arch_scale_cpu_capacity(cpu);
 		}
 
 		for (opp = 0; opp < CPU_OPP_NUM; opp++) {
