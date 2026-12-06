@@ -953,12 +953,10 @@ static int st21nfc_platform_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int st21nfc_platform_remove(struct platform_device *pdev)
+static void st21nfc_platform_remove(struct platform_device *pdev)
 {
 	if (enable_debug_log)
 		pr_debug("%s\n", __func__);
-
-	return 0;
 }
 
 #endif /* KRNMTKLEGACY_GPIO */
