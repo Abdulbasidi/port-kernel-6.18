@@ -337,6 +337,9 @@ static arm_v7s_iopte arm_v7s_prot_to_pte(int prot, int lvl,
 	bool ap = !(cfg->quirks & IO_PGTABLE_QUIRK_NO_PERMS);
 	arm_v7s_iopte pte = ARM_V7S_ATTR_NG | ARM_V7S_ATTR_S;
 
+	if (cfg->quirks & IO_PGTABLE_QUIRK_ARM_MTK_NO_SHARE)
+		pte &= ~ARM_V7S_ATTR_S;
+
 	if (!(prot & IOMMU_MMIO))
 		pte |= ARM_V7S_ATTR_TEX(1);
 	if (ap) {
@@ -680,7 +683,8 @@ static struct io_pgtable *arm_v7s_alloc_pgtable(struct io_pgtable_cfg *cfg,
 	if (cfg->quirks & ~(IO_PGTABLE_QUIRK_ARM_NS |
 			    IO_PGTABLE_QUIRK_NO_PERMS |
 			    IO_PGTABLE_QUIRK_ARM_MTK_EXT |
-			    IO_PGTABLE_QUIRK_ARM_MTK_TTBR_EXT))
+			    IO_PGTABLE_QUIRK_ARM_MTK_TTBR_EXT |
+			    IO_PGTABLE_QUIRK_ARM_MTK_NO_SHARE))
 		return NULL;
 
 	/* If ARM_MTK_4GB is enabled, the NO_PERMS is also expected. */
@@ -689,6 +693,10 @@ static struct io_pgtable *arm_v7s_alloc_pgtable(struct io_pgtable_cfg *cfg,
 			return NULL;
 
 	if ((cfg->quirks & IO_PGTABLE_QUIRK_ARM_MTK_TTBR_EXT) &&
+	    !arm_v7s_is_mtk_enabled(cfg))
+		return NULL;
+
+	if ((cfg->quirks & IO_PGTABLE_QUIRK_ARM_MTK_NO_SHARE) &&
 	    !arm_v7s_is_mtk_enabled(cfg))
 		return NULL;
 
