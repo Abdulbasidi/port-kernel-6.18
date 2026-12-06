@@ -16,6 +16,7 @@
 #include <linux/suspend.h>
 #include <linux/pm_wakeup.h>
 #include <linux/timer.h>
+#include <linux/vmalloc.h>
 #include <linux/timekeeping.h>
 #include <asm/arch_timer.h>
 #include <linux/math64.h>
