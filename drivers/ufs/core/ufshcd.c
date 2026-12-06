@@ -32,6 +32,7 @@
 #include "ufshcd-priv.h"
 #include <ufs/ufs_quirks.h>
 #include <ufs/unipro.h>
+#include <ufs/ufshpb.h>
 #include "ufs-sysfs.h"
 #include "ufs-debugfs.h"
 #include "ufs-fault-injection.h"
@@ -2983,6 +2984,8 @@ static void ufshcd_setup_scsi_cmd(struct ufs_hba *hba, struct ufshcd_lrb *lrbp,
 	__ufshcd_setup_cmd(lrbp, cmd, lun, tag);
 	lrbp->intr_cmd = !ufshcd_is_intr_aggr_allowed(hba);
 	lrbp->req_abort_skip = false;
+	ufshpb_prep(hba, lrbp);
+	ufstw_prep(hba, lrbp);
 
 	ufshcd_comp_scsi_upiu(hba, lrbp);
 }
@@ -5593,6 +5596,15 @@ static int ufshcd_sdev_configure(struct scsi_device *sdev,
 	struct ufs_hba *hba = shost_priv(sdev->host);
 	struct request_queue *q = sdev->request_queue;
 
+#ifdef CONFIG_SCSI_UFS_HPB
+	/* HPB needs the LU descriptor before it can allocate its map. */
+	if (sdev->lun < UFS_UPIU_MAX_UNIT_NUM_ID &&
+	    hba->dev_info.wmanufacturerid != UFS_VENDOR_SKHYNIX &&
+	    hba->dev_info.hpb_enabled && ufshpb_is_allowed(hba))
+		ufshpb_init_hpb_lu(hba, sdev);
+#endif
+	ufstw_init_lu(hba, sdev);
+
 	/*
 	 * The write order is preserved per MCQ. Without MCQ, auto-hibernation
 	 * may cause write reordering that results in unaligned write errors.
@@ -5637,6 +5649,13 @@ static void ufshcd_sdev_destroy(struct scsi_device *sdev)
 	unsigned long flags;
 
 	hba = shost_priv(sdev->host);
+#ifdef CONFIG_SCSI_UFS_HPB
+	if (sdev->lun < UFS_UPIU_MAX_UNIT_NUM_ID &&
+	    hba->dev_info.wmanufacturerid != UFS_VENDOR_SKHYNIX &&
+	    hba->dev_info.hpb_enabled && ufshpb_is_allowed(hba))
+		ufshpb_destroy_lu(hba, sdev);
+#endif
+	ufstw_destroy_lu(hba, sdev);
 
 	/* Drop the reference as it won't be needed anymore */
 	if (ufshcd_scsi_to_upiu_lun(sdev->lun) == UFS_UPIU_UFS_DEVICE_WLUN) {
@@ -5746,6 +5765,8 @@ ufshcd_transfer_rsp_status(struct ufs_hba *hba, struct ufshcd_lrb *lrbp,
 			 */
 			scsi_status = lrbp->ucd_rsp_ptr->header.status;
 			result = ufshcd_scsi_cmd_status(lrbp, scsi_status);
+			if (scsi_status == SAM_STAT_GOOD)
+				ufshpb_rsp_upiu(hba, lrbp);
 
 			/*
 			 * Currently we are only supporting BKOPs exception
@@ -6638,6 +6659,9 @@ static void ufshcd_exception_event_handler(struct work_struct *work)
 		atomic_inc(&hba->dev_lvl_exception_count);
 		sysfs_notify(&hba->dev->kobj, NULL, "device_lvl_exception_count");
 	}
+
+	if (status & hba->ee_drv_mask & MASK_EE_WRITEBOOSTER_EVENT)
+		ufstw_exception_event(hba);
 
 	ufs_debugfs_exception_event(hba, status);
 }
@@ -8186,6 +8210,7 @@ static int ufshcd_host_reset_and_restore(struct ufs_hba *hba)
 	 * Stop the host controller and complete the requests
 	 * cleared by h/w
 	 */
+	ufshpb_reset_host(hba);
 	ufshcd_hba_stop(hba);
 	hba->silence_err_logs = true;
 	ufshcd_complete_requests(hba, true);
@@ -8803,6 +8828,7 @@ static int ufs_get_device_desc(struct ufs_hba *hba)
 	dev_info->wspecversion = desc_buf[DEVICE_DESC_PARAM_SPEC_VER] << 8 |
 				      desc_buf[DEVICE_DESC_PARAM_SPEC_VER + 1];
 	dev_info->bqueuedepth = desc_buf[DEVICE_DESC_PARAM_Q_DPTH];
+	ufstw_get_dev_info(hba, desc_buf);
 
 	dev_info->rtt_cap = desc_buf[DEVICE_DESC_PARAM_RTT_CAP];
 
@@ -8812,6 +8838,21 @@ static int ufs_get_device_desc(struct ufs_hba *hba)
 	dev_info->zwor_sup = ext_ufs_feature & UFS_DEV_ZWOR_SUPPORT;
 
 	model_index = desc_buf[DEVICE_DESC_PARAM_PRDCT_NAME];
+
+#ifdef CONFIG_SCSI_UFS_HPB
+	if (dev_info->wspecversion >= UFS_DEV_HPB_SUPPORT_VERSION &&
+	    (desc_buf[DEVICE_DESC_PARAM_UFS_FEAT] & UFS_DEV_HPB_SUPPORT)) {
+		bool hpb_en = false;
+
+		ufshpb_get_dev_info(hba, desc_buf);
+		if (!ufshpb_is_legacy(hba))
+			err = ufshcd_query_flag_retry(hba,
+					UPIU_QUERY_OPCODE_READ_FLAG,
+					QUERY_FLAG_IDN_HPB_EN, 0, &hpb_en);
+		if (ufshpb_is_legacy(hba) || (!err && hpb_en))
+			dev_info->hpb_enabled = true;
+	}
+#endif
 
 	err = ufshcd_read_string_desc(hba, model_index,
 				      &dev_info->model, SD_ASCII_STD);
@@ -9001,6 +9042,12 @@ static int ufshcd_device_geo_params_init(struct ufs_hba *hba)
 	else if (desc_buf[GEOMETRY_DESC_PARAM_MAX_NUM_LUN] == 0)
 		hba->dev_info.max_lu_supported = 8;
 
+#ifdef CONFIG_SCSI_UFS_HPB
+	if (QUERY_DESC_MAX_SIZE >= GEOMETRY_DESC_PARAM_HPB_MAX_ACTIVE_REGS)
+		ufshpb_get_geo_info(hba, desc_buf);
+#endif
+	ufstw_get_geo_info(hba, desc_buf);
+
 out:
 	kfree(desc_buf);
 	return err;
@@ -9173,6 +9220,8 @@ static int ufshcd_add_lus(struct ufs_hba *hba)
 			      msecs_to_jiffies(UFS_RTC_UPDATE_INTERVAL_MS));
 
 	ufs_bsg_probe(hba);
+	ufshpb_init(hba);
+	ufstw_init(hba);
 	scsi_scan_host(hba->host);
 
 out:
@@ -9394,6 +9443,8 @@ static int ufshcd_probe_hba(struct ufs_hba *hba, bool init_dev_params)
 	if (hba->ee_usr_mask)
 		ufshcd_write_ee_control(hba);
 	ufshcd_configure_auto_hibern8(hba);
+	ufshpb_reset(hba);
+	ufstw_reset(hba);
 	trace_android_rvh_ufs_complete_init(hba);
 
 	return 0;
@@ -9456,6 +9507,10 @@ static enum scsi_timeout_action ufshcd_eh_timed_out(struct scsi_cmnd *scmd)
 static const struct attribute_group *ufshcd_driver_groups[] = {
 	&ufs_sysfs_unit_descriptor_group,
 	&ufs_sysfs_lun_attributes_group,
+#ifdef CONFIG_SCSI_UFS_HPB
+	&ufs_sysfs_hpb_stat_group,
+	&ufs_sysfs_hpb_param_group,
+#endif
 	NULL,
 };
 
@@ -10156,6 +10211,8 @@ static int __ufshcd_wl_suspend(struct ufs_hba *hba, enum ufs_pm_op pm_op)
 	enum uic_link_state req_link_state;
 
 	hba->pm_op_in_progress = true;
+	ufshpb_suspend(hba);
+	ufstw_suspend(hba);
 	if (pm_op != UFS_SHUTDOWN_PM) {
 		pm_lvl = pm_op == UFS_RUNTIME_PM ?
 			 hba->rpm_lvl : hba->spm_lvl;
@@ -10229,6 +10286,10 @@ static int __ufshcd_wl_suspend(struct ufs_hba *hba, enum ufs_pm_op pm_op)
 			((req_link_state == UIC_LINK_ACTIVE_STATE) &&
 			ufshcd_is_auto_hibern8_enabled(hba))) &&
 			ufshcd_wb_need_flush(hba));
+		if (ufstw_need_flush(hba)) {
+			ret = -EAGAIN;
+			goto enable_scaling;
+		}
 	}
 
 	flush_work(&hba->eeh_work);
@@ -10326,6 +10387,8 @@ out:
 		ufshcd_update_evt_hist(hba, UFS_EVT_WL_SUSP_ERR, (u32)ret);
 		hba->clk_gating.is_suspended = false;
 		ufshcd_release(hba);
+		ufshpb_resume(hba);
+		ufstw_resume(hba);
 	}
 	hba->pm_op_in_progress = false;
 	return ret;
@@ -10414,6 +10477,8 @@ static int __ufshcd_wl_resume(struct ufs_hba *hba, enum ufs_pm_op pm_op)
 	}
 
 	ufshcd_configure_auto_hibern8(hba);
+	ufshpb_resume(hba);
+	ufstw_resume(hba);
 
 	goto out;
 
@@ -10774,6 +10839,9 @@ void ufshcd_remove(struct ufs_hba *hba)
 	blk_mq_free_tag_set(&hba->tmf_tag_set);
 	if (hba->scsi_host_added)
 		scsi_remove_host(hba->host);
+	/* sdev_destroy() releases HPB/Turbo Write per-LU state first. */
+	ufshpb_remove(hba);
+	ufstw_remove(hba);
 	/* disable interrupts */
 	ufshcd_disable_intr(hba, hba->intr_mask);
 	ufshcd_hba_stop(hba);
