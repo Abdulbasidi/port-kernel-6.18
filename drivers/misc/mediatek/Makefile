@@ -76,6 +76,7 @@ obj-$(CONFIG_MTK_CMDQ_MBOX_EXT) += mdp/
 # obj-$(CONFIG_MTK_CMDQ) += mdp/
 # obj-$(CONFIG_MTK_CMDQ_TAB) += mdp/
 obj-$(CONFIG_MTK_VDEC_FMT) += vdec_fmt/
+obj-$(CONFIG_MTK_APUSYS_SUPPORT) += apusys/
 obj-$(CONFIG_MTK_LCM) += lcm/
 obj-$(CONFIG_MTK_LCM) += ext_disp/
 ifeq (,$(filter $(CONFIG_MTK_PLATFORM_NAME), "mt6768" "mt6785"))
@@ -137,9 +138,14 @@ endif
 obj-$(CONFIG_PRINTK_MTK) += mtprintk/
 obj-$(CONFIG_MTK_LEDS) += leds/
 obj-$(CONFIG_MT6360_DBG) += subpmic/
+obj-$(CONFIG_MTK_CAMERA_ISP_SUPPORT) += cameraisp/
+obj-$(CONFIG_MTK_IMGSENSOR) += imgsensor/src/
 ifdef CONFIG_MTK_V4L2_LENS
+obj-$(CONFIG_MTK_V4L2_LENS) += lens/
 else
+obj-$(CONFIG_MTK_LENS)      += lens/
 endif
+obj-$(CONFIG_MTK_CAM_CAL)   += cam_cal/
 obj-$(CONFIG_MTK_M4U) += m4u/
 obj-$(CONFIG_MTK_PSEUDO_M4U)   += pseudo_m4u/
 ifeq ($(CONFIG_MTK_PSEUDO_M4U),)
@@ -165,6 +171,9 @@ endif
 obj-$(CONFIG_EXTCON_MTK_USB) += extcon/
 obj-$(CONFIG_MTK_DRAM_LOG_STORE) += log_store/
 obj-$(CONFIG_MTK_USB_TYPEC) += typec/
+obj-$(CONFIG_MTK_MDLA_SUPPORT) += mdla/
+obj-$(CONFIG_MTK_VPU_SUPPORT) += vpu/
+obj-$(CONFIG_MTK_CCU)	+= ccu/src/
 obj-$(CONFIG_MTK_BLOCK_TAG) += blocktag/
 obj-$(CONFIG_MTK_VIBRATOR) += vibrator/
 # obj-$(CONFIG_MTK_PID_MAP) += pidmap/
