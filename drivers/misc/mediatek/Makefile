@@ -39,17 +39,13 @@ obj-$(CONFIG_MTK_SERIAL)	+= uart/
 obj-$(CONFIG_MTK_PWM)	    += pwm/
 obj-$(CONFIG_MTK_IRTX_PWM_SUPPORT) += irtx/
 obj-$(CONFIG_MTK_TINYSYS_SCP_SUPPORT) += scp/
+obj-$(CONFIG_MTK_SENSOR_SUPPORT) += sensor/
 obj-$(CONFIG_MTK_ACCDET) += accdet/
 obj-$(CONFIG_MTK_AUDIODSP_SUPPORT) += adsp/
 obj-$(CONFIG_MTK_AUDIO_IPI) += audio_ipi/
 obj-$(CONFIG_MTK_MT6382_BDG) += hifi4dsp_spi/
 obj-$(CONFIG_MTK_VOW_SUPPORT) += vow/
-# elliptic calls mtk_nanohub_enable_to_hub() from the sensor hub driver
-# (drivers/misc/mediatek/sensor/2.0/mtk_nanohub, CONFIG_NANOHUB), which is
-# not ported yet. Build it together with the sensor hub, as on 6.6.
-ifeq ($(CONFIG_NANOHUB),y)
 obj-$(CONFIG_MTK_ULTRASND_PROXIMITY) += elliptic/
-endif
 
 
 ifneq (,$(filter $(CONFIG_MTK_PLATFORM), "mt6768" "mt6739" "mt6785"))
