@@ -2005,6 +2005,10 @@ uclamp_update_active_tasks(struct cgroup_subsys_state *css)
 }
 
 static void cpu_util_update_eff(struct cgroup_subsys_state *css);
+#if defined(CONFIG_MTK_RUBY_BIG_TASK_ROTATION) || defined(CONFIG_MTK_FPSGO_V3) || \
+	defined(CONFIG_MTK_RUBY_SCHED_PREFER)
+static void ruby_apply_group_uclamp_req(struct task_group *tg);
+#endif
 #endif
 
 #ifdef CONFIG_SYSCTL
@@ -10339,6 +10343,10 @@ static int cpu_cgroup_css_online(struct cgroup_subsys_state *css)
 	/* Propagate the effective uclamp value for the new group */
 	guard(mutex)(&uclamp_mutex);
 	guard(rcu)();
+#if defined(CONFIG_MTK_RUBY_BIG_TASK_ROTATION) || defined(CONFIG_MTK_FPSGO_V3) || \
+	defined(CONFIG_MTK_RUBY_SCHED_PREFER)
+	ruby_apply_group_uclamp_req(tg);
+#endif
 	cpu_util_update_eff(css);
 #endif
 
@@ -10498,12 +10506,222 @@ capacity_from_percent(char *buf)
 	return req;
 }
 
+#if defined(CONFIG_MTK_RUBY_BIG_TASK_ROTATION) || defined(CONFIG_MTK_FPSGO_V3) || \
+	defined(CONFIG_MTK_RUBY_SCHED_PREFER)
+static bool ruby_rotation_top_app_boost;
+static unsigned int ruby_fpsgo_top_app_pct;
+static unsigned int ruby_gbe_top_app_pct;
+static unsigned int ruby_perfserv_group_pct[4];
+static int ruby_perfserv_group_boost[4];
+#ifdef CONFIG_MTK_RUBY_SCHED_PREFER
+static bool ruby_perfserv_group_prefer_idle[4];
+#endif
+
+static int ruby_perfserv_group_index(struct task_group *tg)
+{
+	char path[32];
+	static const char * const paths[] = {
+		"/", "/foreground", "/background", "/top-app",
+	};
+	int i;
+
+	if (!tg->css.cgroup ||
+	    cgroup_path(tg->css.cgroup, path, sizeof(path)) <= 0)
+		return -1;
+	for (i = 0; i < ARRAY_SIZE(paths); i++)
+		if (!strcmp(path, paths[i]))
+			return i;
+	return -1;
+}
+
+static u64 ruby_group_uclamp_min(struct task_group *tg, unsigned int group)
+{
+	u64 util;
+
+	/* The root request is a ceiling initialized and updated by the core. */
+	if (tg == &root_task_group)
+		return tg->uclamp_req[UCLAMP_MIN].value;
+	util = tg->uclamp_pct[UCLAMP_MIN] << SCHED_CAPACITY_SHIFT;
+	util = DIV_ROUND_CLOSEST_ULL(util, UCLAMP_PERCENT_SCALE);
+	util = max_t(u64, util,
+		DIV_ROUND_CLOSEST_ULL((u64)ruby_perfserv_group_pct[group] <<
+					SCHED_CAPACITY_SHIFT, 100));
+	if (ruby_perfserv_group_boost[group] > 0)
+		util = max_t(u64, util,
+			DIV_ROUND_CLOSEST_ULL(
+				(u64)ruby_perfserv_group_boost[group] <<
+				SCHED_CAPACITY_SHIFT, 100));
+	if (group == 3) {
+		util = max_t(u64, util,
+			DIV_ROUND_CLOSEST_ULL((u64)ruby_fpsgo_top_app_pct <<
+					SCHED_CAPACITY_SHIFT, 100));
+		util = max_t(u64, util,
+			DIV_ROUND_CLOSEST_ULL((u64)ruby_gbe_top_app_pct <<
+					SCHED_CAPACITY_SHIFT, 100));
+		if (ruby_rotation_top_app_boost)
+			util = SCHED_CAPACITY_SCALE;
+	}
+
+	return util;
+}
+
+/* Caller holds uclamp_mutex and the RCU read lock. */
+static void ruby_apply_group_uclamp_req(struct task_group *tg)
+{
+	int group = ruby_perfserv_group_index(tg);
+	u64 util;
+
+	if (group < 0)
+		return;
+#ifdef CONFIG_MTK_RUBY_SCHED_PREFER
+	WRITE_ONCE(tg->ruby_prefer_idle,
+		   READ_ONCE(ruby_perfserv_group_prefer_idle[group]));
+#endif
+	util = ruby_group_uclamp_min(tg, group);
+	if (tg->uclamp_req[UCLAMP_MIN].value != util)
+		uclamp_se_set(&tg->uclamp_req[UCLAMP_MIN], util, false);
+}
+
+/* Caller holds uclamp_mutex. Preserve PowerHAL's requested clamp as baseline. */
+static int ruby_update_group_uclamp(unsigned int group)
+{
+	struct task_group *tg;
+	int ret = -ENOENT;
+
+	rcu_read_lock();
+	list_for_each_entry_rcu(tg, &task_groups, list) {
+		if (ruby_perfserv_group_index(tg) != group ||
+		    !css_tryget_online(&tg->css))
+			continue;
+
+		ruby_apply_group_uclamp_req(tg);
+		cpu_util_update_eff(&tg->css);
+		css_put(&tg->css);
+		ret = 0;
+		break;
+	}
+	rcu_read_unlock();
+	return ret;
+}
+
+static int ruby_update_top_app_uclamp(void)
+{
+	return ruby_update_group_uclamp(3);
+}
+
+#ifdef CONFIG_MTK_RUBY_SCHED_PREFER
+int ruby_perfserv_set_group_uclamp(unsigned int group, unsigned int percent)
+{
+	int ret;
+
+	if (group >= ARRAY_SIZE(ruby_perfserv_group_pct) || percent > 100)
+		return -ERANGE;
+	sched_uclamp_enable();
+	mutex_lock(&uclamp_mutex);
+	ruby_perfserv_group_pct[group] = percent;
+	ret = ruby_update_group_uclamp(group);
+	mutex_unlock(&uclamp_mutex);
+	return ret == -ENOENT ? 0 : ret;
+}
+EXPORT_SYMBOL_GPL(ruby_perfserv_set_group_uclamp);
+
+int ruby_perfserv_set_group_boost(unsigned int group, int boost)
+{
+	int ret;
+
+	if (group >= ARRAY_SIZE(ruby_perfserv_group_boost) ||
+	    boost < -100 || boost > 100)
+		return -ERANGE;
+	sched_uclamp_enable();
+	mutex_lock(&uclamp_mutex);
+	ruby_perfserv_group_boost[group] = boost;
+	ret = ruby_update_group_uclamp(group);
+	mutex_unlock(&uclamp_mutex);
+	return ret == -ENOENT ? 0 : ret;
+}
+EXPORT_SYMBOL_GPL(ruby_perfserv_set_group_boost);
+
+int ruby_perfserv_set_group_prefer_idle(unsigned int group, bool enable)
+{
+	struct task_group *tg;
+	int ret = -ENOENT;
+
+	if (group >= ARRAY_SIZE(ruby_perfserv_group_pct))
+		return -ERANGE;
+	WRITE_ONCE(ruby_perfserv_group_prefer_idle[group], enable);
+
+	rcu_read_lock();
+	list_for_each_entry_rcu(tg, &task_groups, list) {
+		if (ruby_perfserv_group_index(tg) != group)
+			continue;
+		WRITE_ONCE(tg->ruby_prefer_idle, enable);
+		ret = 0;
+		break;
+	}
+	rcu_read_unlock();
+	return ret == -ENOENT ? 0 : ret;
+}
+EXPORT_SYMBOL_GPL(ruby_perfserv_set_group_prefer_idle);
+#endif
+
+#ifdef CONFIG_MTK_RUBY_BIG_TASK_ROTATION
+int ruby_rotation_set_top_app_uclamp(bool enable)
+{
+	int ret;
+
+	sched_uclamp_enable();
+	mutex_lock(&uclamp_mutex);
+	ruby_rotation_top_app_boost = enable;
+	ret = ruby_update_top_app_uclamp();
+	mutex_unlock(&uclamp_mutex);
+	return ret;
+}
+#endif
+
+#ifdef CONFIG_MTK_FPSGO_V3
+int ruby_fpsgo_set_top_app_uclamp(unsigned int percent)
+{
+	int ret;
+
+	if (percent > 100)
+		return -ERANGE;
+
+	sched_uclamp_enable();
+	mutex_lock(&uclamp_mutex);
+	ruby_fpsgo_top_app_pct = percent;
+	ret = ruby_update_top_app_uclamp();
+	mutex_unlock(&uclamp_mutex);
+	return ret;
+}
+EXPORT_SYMBOL_GPL(ruby_fpsgo_set_top_app_uclamp);
+#endif
+
+#ifdef CONFIG_MTK_GBE
+int ruby_gbe_set_top_app_uclamp(unsigned int percent)
+{
+	int ret;
+
+	if (percent > 100)
+		return -ERANGE;
+
+	sched_uclamp_enable();
+	mutex_lock(&uclamp_mutex);
+	ruby_gbe_top_app_pct = percent;
+	ret = ruby_update_top_app_uclamp();
+	mutex_unlock(&uclamp_mutex);
+	return ret;
+}
+EXPORT_SYMBOL_GPL(ruby_gbe_set_top_app_uclamp);
+#endif
+#endif
+
 static ssize_t cpu_uclamp_write(struct kernfs_open_file *of, char *buf,
 				size_t nbytes, loff_t off,
 				enum uclamp_id clamp_id)
 {
 	struct uclamp_request req;
 	struct task_group *tg;
+	u64 effective;
 
 	req = capacity_from_percent(buf);
 	if (req.ret)
@@ -10515,8 +10733,36 @@ static ssize_t cpu_uclamp_write(struct kernfs_open_file *of, char *buf,
 	guard(rcu)();
 
 	tg = css_tg(of_css(of));
-	if (tg->uclamp_req[clamp_id].value != req.util)
-		uclamp_se_set(&tg->uclamp_req[clamp_id], req.util, false);
+	effective = req.util;
+#if defined(CONFIG_MTK_RUBY_BIG_TASK_ROTATION) || defined(CONFIG_MTK_FPSGO_V3) || \
+	defined(CONFIG_MTK_RUBY_SCHED_PREFER)
+	if (clamp_id == UCLAMP_MIN) {
+		int group = ruby_perfserv_group_index(tg);
+
+		if (group >= 0)
+			effective = max_t(u64, effective,
+				DIV_ROUND_CLOSEST_ULL(
+					(u64)ruby_perfserv_group_pct[group] <<
+					SCHED_CAPACITY_SHIFT, 100));
+		if (group >= 0 && ruby_perfserv_group_boost[group] > 0)
+			effective = max_t(u64, effective,
+				DIV_ROUND_CLOSEST_ULL(
+					(u64)ruby_perfserv_group_boost[group] <<
+					SCHED_CAPACITY_SHIFT, 100));
+		if (group == 3) {
+			effective = max_t(u64, effective,
+				DIV_ROUND_CLOSEST_ULL((u64)ruby_fpsgo_top_app_pct <<
+						SCHED_CAPACITY_SHIFT, 100));
+			effective = max_t(u64, effective,
+				DIV_ROUND_CLOSEST_ULL((u64)ruby_gbe_top_app_pct <<
+						SCHED_CAPACITY_SHIFT, 100));
+			if (ruby_rotation_top_app_boost)
+				effective = SCHED_CAPACITY_SCALE;
+		}
+	}
+#endif
+	if (tg->uclamp_req[clamp_id].value != effective)
+		uclamp_se_set(&tg->uclamp_req[clamp_id], effective, false);
 
 	/*
 	 * Because of not recoverable conversion rounding we keep track of the
