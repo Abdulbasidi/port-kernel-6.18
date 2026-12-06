@@ -15,7 +15,7 @@
 #define MAX_SUBMIT 33333
 #define SHOW_ALGO_INFO 0
 
-long long div_64(long long a, long long b)
+static long long div_64(long long a, long long b)
 {
 #if IS_ENABLED(CONFIG_64BIT)
 	return (a/b);
@@ -50,7 +50,7 @@ long long get_time_us(void)
  * The newly added codec_history is returned and user is expected to
  * fill required information
  */
-struct codec_history *new_hist_to_end(struct codec_history **head)
+static struct codec_history *new_hist_to_end(struct codec_history **head)
 {
 	struct codec_history *hist;
 	struct codec_history *tgt = *head;
@@ -75,34 +75,12 @@ struct codec_history *new_hist_to_end(struct codec_history **head)
 }
 
 /**
- * free_next_hist - free next codec_history and shift next next one forward
- *                  (not used)
- *
- * Returns the new next codec_history element.
- */
-struct codec_history *free_next_hist(struct codec_history *cur_hist)
-{
-	struct codec_history *next;
-
-	if (cur_hist == 0)
-		return 0;
-
-	next = cur_hist->next;
-	if (next != 0) {
-		cur_hist->next = next->next;
-		kfree(next);
-	}
-
-	return cur_hist->next;
-}
-
-/**
  * free_hist - remove target codec_history from list and free its memory
  *
  * Return 0 if free successfully
  *        -1 means there is error and nothing is changed
  */
-int free_hist_(struct codec_history **head, struct codec_history *target)
+static int free_hist_(struct codec_history **head, struct codec_history *target)
 {
 	struct codec_history *temp;
 
@@ -188,7 +166,7 @@ int free_hist(struct codec_history **head, int only_unused)
  * Returns the codec_history
  *         0 if not found
  */
-struct codec_history *find_hist(void *handle, struct codec_history *head)
+static struct codec_history *find_hist(void *handle, struct codec_history *head)
 {
 	while (head != 0 && head->handle != handle)
 		head = head->next;
@@ -222,7 +200,7 @@ int free_hist_by_handle(void *handle, struct codec_history **head)
  * Return 0 if found indices
  *         -1 if there is no codec_history or history is empty
  */
-int find_calc_idx(struct codec_history *hist, int *first_idx, int *prev_idx)
+static int find_calc_idx(struct codec_history *hist, int *first_idx, int *prev_idx)
 {
 	if (hist == 0 || hist->cur_cnt == 0)
 		return -1;
@@ -247,7 +225,7 @@ int find_calc_idx(struct codec_history *hist, int *first_idx, int *prev_idx)
  *
  * Return time in us. 0 means no history available, treat it as coming now
  */
-long long est_next_submit(struct codec_history *hist)
+static long long est_next_submit(struct codec_history *hist)
 {
 	int first_idx, prev_idx;
 	long long next_submit;
@@ -292,7 +270,7 @@ long long est_next_submit(struct codec_history *hist)
  *
  * Return estimate k(10^3) cycles for new job
  */
-int est_new_kcy(struct codec_history *hist)
+static int est_new_kcy(struct codec_history *hist)
 {
 	long long tot_time = 0;
 	int i = 0;
@@ -324,7 +302,7 @@ int est_new_kcy(struct codec_history *hist)
  * Return 0 for success
  *        -1 for error
  */
-int est_next_job(long long now_us, long long *t_us, int *kcy, int *min_mhz,
+static int est_next_job(long long now_us, long long *t_us, int *kcy, int *min_mhz,
 		struct codec_job *job, struct codec_history *head)
 {
 	struct codec_history *hist;
@@ -412,7 +390,7 @@ int est_next_job(long long now_us, long long *t_us, int *kcy, int *min_mhz,
  * Return 1 if previous history is cleared & only new job info stays
  *        0 if new job info is added to history
  */
-int update_hist_item(struct codec_job *job, struct codec_history *hist)
+static int update_hist_item(struct codec_job *job, struct codec_history *hist)
 {
 	int hist_idx;
 	int prev_idx;
@@ -587,7 +565,7 @@ int update_hist(struct codec_job *job, struct codec_history **head,
  * Return total job count after add
  *        -1 if error
  */
-int add_job_(struct codec_job *job, struct codec_job **head)
+static int add_job_(struct codec_job *job, struct codec_job **head)
 {
 	int job_cnt;
 	struct codec_job *last_job;

@@ -331,7 +331,8 @@ void mtk_vdec_hw_break(struct mtk_vcodec_dev *dev, int hw_id)
 	}
 }
 
-void mtk_vdec_dump_addr_reg(
+#ifdef CONFIG_MTK_IOMMU_V2
+static void mtk_vdec_dump_addr_reg(
 	struct mtk_vcodec_dev *dev, int hw_id, enum mtk_dec_dump_addr_type type)
 {
 	struct mtk_vcodec_ctx *ctx;
@@ -499,6 +500,7 @@ void mtk_vdec_dump_addr_reg(
 	}
 	spin_unlock_irqrestore(&dev->dec_power_lock[hw_id], flags);
 }
+#endif
 
 #ifdef CONFIG_MTK_IOMMU_V2
 enum mtk_iommu_callback_ret_t mtk_vdec_translation_fault_callback(
@@ -616,7 +618,7 @@ void mtk_unprepare_vdec_emi_bw(void)
 #endif
 }
 
-void mtk_vdec_dvfs_begin(struct mtk_vcodec_ctx *ctx)
+static void mtk_vdec_dvfs_begin(struct mtk_vcodec_ctx *ctx)
 {
 #if DEC_DVFS
 	int target_freq = 0;
@@ -674,7 +676,7 @@ void mtk_vdec_dvfs_begin(struct mtk_vcodec_ctx *ctx)
 #endif
 }
 
-void mtk_vdec_dvfs_end(struct mtk_vcodec_ctx *ctx)
+static void mtk_vdec_dvfs_end(struct mtk_vcodec_ctx *ctx)
 {
 #if DEC_DVFS
 	int freq_idx = 0;
@@ -699,7 +701,7 @@ void mtk_vdec_dvfs_end(struct mtk_vcodec_ctx *ctx)
 #endif
 }
 
-void mtk_vdec_emi_bw_begin(struct mtk_vcodec_ctx *ctx)
+static void mtk_vdec_emi_bw_begin(struct mtk_vcodec_ctx *ctx)
 {
 #if DEC_EMI_BW
 	int b_freq_idx = 0;

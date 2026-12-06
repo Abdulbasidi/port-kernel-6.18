@@ -67,7 +67,7 @@ struct temp_job {
 };
 static struct temp_job *temp_venc_jobs;
 
-struct temp_job *new_job_from_info(struct mtk_vcodec_ctx *ctx, int core_id)
+static struct temp_job *new_job_from_info(struct mtk_vcodec_ctx *ctx, int core_id)
 {
 	struct temp_job *new_job = kmalloc(sizeof(struct temp_job), GFP_KERNEL);
 
@@ -87,13 +87,13 @@ struct temp_job *new_job_from_info(struct mtk_vcodec_ctx *ctx, int core_id)
 	return new_job;
 }
 
-void free_job(struct temp_job *job)
+static void free_job(struct temp_job *job)
 {
 	if (job != 0)
 		kfree(job);
 }
 
-int add_to_tail(struct temp_job **job_list, struct temp_job *job)
+static int add_to_tail(struct temp_job **job_list, struct temp_job *job)
 {
 	int cnt = 0;
 	struct temp_job *tail = 0;
@@ -118,7 +118,7 @@ int add_to_tail(struct temp_job **job_list, struct temp_job *job)
 	return cnt;
 }
 
-struct temp_job *remove_from_head(struct temp_job **job_list)
+static struct temp_job *remove_from_head(struct temp_job **job_list)
 {
 	struct temp_job *head = *job_list;
 
@@ -348,7 +348,7 @@ void mtk_unprepare_venc_emi_bw(void)
 }
 
 
-void mtk_venc_dvfs_begin(struct temp_job **job_list)
+static void mtk_venc_dvfs_begin(struct temp_job **job_list)
 {
 #if ENC_DVFS
 	struct temp_job *job = *job_list;
@@ -382,7 +382,7 @@ void mtk_venc_dvfs_begin(struct temp_job **job_list)
 #endif
 }
 
-void mtk_venc_dvfs_end(struct temp_job *job)
+static void mtk_venc_dvfs_end(struct temp_job *job)
 {
 #if ENC_DVFS
 	if (job == 0)
@@ -394,7 +394,7 @@ void mtk_venc_dvfs_end(struct temp_job *job)
 #endif
 }
 
-void mtk_venc_emi_bw_begin(struct temp_job **jobs)
+static void mtk_venc_emi_bw_begin(struct temp_job **jobs)
 {
 #if ENC_EMI_BW
 	struct temp_job *job = 0;
@@ -465,7 +465,7 @@ void mtk_venc_emi_bw_begin(struct temp_job **jobs)
 #endif
 }
 
-void mtk_venc_emi_bw_end(struct temp_job *job)
+static void mtk_venc_emi_bw_end(struct temp_job *job)
 {
 #if ENC_EMI_BW
 	int core_id;
@@ -500,7 +500,7 @@ void mtk_venc_pmqos_end_frame(struct mtk_vcodec_ctx *ctx, int core_id)
 {
 }
 
-struct temp_job *mtk_venc_queue_job(struct mtk_vcodec_ctx *ctx, int core_id,
+static struct temp_job *mtk_venc_queue_job(struct mtk_vcodec_ctx *ctx, int core_id,
 				int job_cnt)
 {
 	int cnt = 0;
@@ -512,7 +512,7 @@ struct temp_job *mtk_venc_queue_job(struct mtk_vcodec_ctx *ctx, int core_id,
 	return job;
 }
 
-struct temp_job *mtk_venc_dequeue_job(struct mtk_vcodec_ctx *ctx, int core_id,
+static struct temp_job *mtk_venc_dequeue_job(struct mtk_vcodec_ctx *ctx, int core_id,
 				int job_cnt)
 {
 	struct temp_job *job = remove_from_head(&temp_venc_jobs);

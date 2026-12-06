@@ -15,8 +15,6 @@
 
 #ifdef CONFIG_VIDEO_MEDIATEK_VCU
 #include "mtk_vcu.h"
-const struct venc_common_if *get_enc_common_if(void);
-const struct venc_common_if *get_enc_log_if(void);
 #endif
 
 #ifdef CONFIG_VIDEO_MEDIATEK_VPU

@@ -52,4 +52,9 @@ struct vdec_common_if {
 	void (*deinit)(unsigned long h_vdec);
 };
 
+#ifdef CONFIG_VIDEO_MEDIATEK_VCU
+const struct vdec_common_if *get_dec_common_if(void);
+const struct vdec_common_if *get_dec_log_if(void);
+#endif
+
 #endif

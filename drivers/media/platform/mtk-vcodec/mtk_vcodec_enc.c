@@ -2367,7 +2367,7 @@ static int mtk_venc_param_change(struct mtk_vcodec_ctx *ctx)
 	return 0;
 }
 
-void mtk_venc_check_queue_cnt(struct mtk_vcodec_ctx *ctx, struct vb2_queue *vq)
+static void mtk_venc_check_queue_cnt(struct mtk_vcodec_ctx *ctx, struct vb2_queue *vq)
 {
 	int done_list_cnt = 0;
 	int rdy_q_cnt = 0;
