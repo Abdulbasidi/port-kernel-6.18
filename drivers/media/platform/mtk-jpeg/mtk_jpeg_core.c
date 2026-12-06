@@ -27,7 +27,7 @@
 #include "mtk_jpeg_dec_parse.h"
 #include "smi_public.h"
 
-#include <mach/mt_iommu.h>
+#include <dt-bindings/memory/mt6877-larb-port.h>
 #include "mach/pseudo_m4u.h"
 #include "smi_port.h"
 #include "mmdvfs_pmqos.h"
