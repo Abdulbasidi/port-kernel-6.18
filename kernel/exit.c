@@ -78,6 +78,9 @@
 #include <asm/mmu_context.h>
 #include <trace/hooks/mm.h>
 #include <trace/hooks/dtask.h>
+#ifdef CONFIG_MTK_TASK_TURBO
+#include "../drivers/misc/mediatek/include/mt-plat/turbo_common.h"
+#endif
 
 #include "exit.h"
 
@@ -926,6 +929,9 @@ void __noreturn do_exit(long code)
 
 	io_uring_files_cancel();
 	exit_signals(tsk);  /* sets PF_EXITING */
+#ifdef CONFIG_MTK_TASK_TURBO
+	task_turbo_task_exit(tsk);
+#endif
 
 	trace_android_vh_exit_check(current);
 	seccomp_filter_release(tsk);
