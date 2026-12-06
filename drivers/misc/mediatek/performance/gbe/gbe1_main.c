@@ -117,7 +117,7 @@ static void gbe_ctrl2comp_fstb_poll(struct hlist_head *list)
 
 		get_task_struct(gtsk);
 		tgid = gtsk->pid;
-		list_for_each_entry(sib, &gtsk->thread_group, thread_group) {
+		for_other_threads(gtsk, sib) {
 			if (!sib)
 				continue;
 
