@@ -964,7 +964,6 @@ static int st21nfc_platform_remove(struct platform_device *pdev)
 #endif /* KRNMTKLEGACY_GPIO */
 static const struct file_operations st21nfc_dev_fops = {
 	.owner = THIS_MODULE,
-	.llseek = no_llseek,
 	.read = st21nfc_dev_read,
 	.write = st21nfc_dev_write,
 	.open = st21nfc_dev_open,
