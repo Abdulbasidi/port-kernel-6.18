@@ -21,9 +21,25 @@
 #define CREATE_TRACE_POINTS
 #include "perf_tracker_trace.h"
 #else
-#define trace_perf_index_s(...) do { } while (0)
-#define trace_perf_index_l(...) do { } while (0)
-#define trace_perf_index_sbin(...) do { } while (0)
+/* Same prototypes as the tracepoints in perf_tracker_trace.h. */
+struct mtk_btag_mictx_iostat_struct;
+
+static inline void trace_perf_index_s(unsigned int sf0, unsigned int sf1,
+				      unsigned int sf2, int dram_freq,
+				      int bw_c, int bw_g, int bw_mm,
+				      int bw_total, int vcore_uv)
+{
+}
+
+static inline void trace_perf_index_l(long free_mem, long avail_mem,
+			struct mtk_btag_mictx_iostat_struct *iostatptr,
+			int *stall)
+{
+}
+
+static inline void trace_perf_index_sbin(u32 *raw_data, u32 lens)
+{
+}
 #endif
 
 #ifdef CONFIG_MTK_QOS_FRAMEWORK
