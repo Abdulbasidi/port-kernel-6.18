@@ -16,4 +16,5 @@ obj-$(CONFIG_XIL_AXIS_FIFO)	+= axis-fifo/
 obj-$(CONFIG_GPIB)	 	+= gpib/
 
 obj-$(CONFIG_ASHMEM)		+= android/
+obj-$(CONFIG_ASHMEM_LEGACY)	+= android/
 obj-$(CONFIG_MTK_ION_COMPAT)	+= android/

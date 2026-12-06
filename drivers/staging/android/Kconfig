@@ -10,6 +10,20 @@ config ASHMEM
 	  It is, in theory, a good memory allocator for low-memory devices,
 	  because it can discard shared memory units when under memory pressure.
 
+config ASHMEM_LEGACY
+	bool "Anonymous Shared Memory (C implementation from the 6.6 vendor kernel)"
+	depends on SHMEM && !ASHMEM
+	help
+	  The C implementation of the ashmem driver (/dev/ashmem) taken from
+	  the 6.6 vendor kernel. It has the same userspace ABI as the Rust
+	  driver enabled by CONFIG_ASHMEM.
+
+	  The Rust ashmem driver depends on CONFIG_RUST, which cannot be
+	  used on every build host. Android userspace needs /dev/ashmem
+	  (system_server fails with "Failed to create ashmem" without it),
+	  so select this option instead when CONFIG_RUST is off. It cannot
+	  be enabled together with CONFIG_ASHMEM.
+
 config MTK_ION_COMPAT
 	bool "MediaTek legacy ION DMA-BUF import compatibility"
 	depends on 64BIT
