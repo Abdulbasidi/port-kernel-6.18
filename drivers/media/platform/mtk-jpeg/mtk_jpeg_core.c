@@ -223,7 +223,7 @@ static const struct v4l2_ctrl_ops mtk_jpeg_ctrl_ops = {
 	.s_ctrl = vidioc_jpeg_s_ctrl,
 };
 
-void mtk_jpeg_prepare_dvfs(void)
+static void mtk_jpeg_prepare_dvfs(void)
 {
 	int ret;
 	int i;
@@ -237,18 +237,18 @@ void mtk_jpeg_prepare_dvfs(void)
 			pr_info("Failed to get venc freq steps (%d)\n", ret);
 
 		for (i = 0 ; i < freq_step_size ; i++)
-			pr_info("freq %d  %lx", i, g_freq_steps[i]);
+			pr_info("freq %d  %llx", i, g_freq_steps[i]);
 	}
 
 }
 
-void mtk_jpeg_unprepare_dvfs(void)
+static void mtk_jpeg_unprepare_dvfs(void)
 {
 	mtk_pm_qos_update_request(&jpeg_qos_request,  0);
 	mtk_pm_qos_remove_request(&jpeg_qos_request);
 }
 
-void mtk_jpeg_start_dvfs(void)
+static void mtk_jpeg_start_dvfs(void)
 {
 	if (g_freq_steps[0] != 0) {
 		pr_info("highest freq 0x%llx", g_freq_steps[0]);
@@ -256,13 +256,13 @@ void mtk_jpeg_start_dvfs(void)
 	}
 }
 
-void mtk_jpeg_end_dvfs(void)
+static void mtk_jpeg_end_dvfs(void)
 {
 	mtk_pm_qos_update_request(&jpeg_qos_request,  0);
 }
 
 
-void mtk_jpeg_prepare_bw_request(struct mtk_jpeg_dev *jpeg)
+static void mtk_jpeg_prepare_bw_request(struct mtk_jpeg_dev *jpeg)
 {
 	int i = 0;
 
@@ -279,7 +279,7 @@ void mtk_jpeg_prepare_bw_request(struct mtk_jpeg_dev *jpeg)
 	}
 }
 
-void mtk_jpeg_update_bw_request(struct mtk_jpeg_ctx *ctx,
+static void mtk_jpeg_update_bw_request(struct mtk_jpeg_ctx *ctx,
 		 struct mtk_jpeg_enc_param *config)
 {
 	/* No spec, considering [picture size] x [target fps] */
@@ -334,7 +334,7 @@ void mtk_jpeg_update_bw_request(struct mtk_jpeg_ctx *ctx,
 
 }
 
-void mtk_jpeg_end_bw_request(struct mtk_jpeg_ctx *ctx)
+static void mtk_jpeg_end_bw_request(struct mtk_jpeg_ctx *ctx)
 {
 	struct mtk_jpeg_dev *jpeg = ctx->jpeg;
 
@@ -353,7 +353,7 @@ static void mtk_jpeg_remove_bw_request(struct mtk_jpeg_dev *jpeg)
 }
 
 
-int mtk_jpeg_ctrls_setup(struct mtk_jpeg_ctx *ctx)
+static int mtk_jpeg_ctrls_setup(struct mtk_jpeg_ctx *ctx)
 {
 	const struct v4l2_ctrl_ops *ops = &mtk_jpeg_ctrl_ops;
 	struct v4l2_ctrl_handler *handler = &ctx->ctrl_hdl;
