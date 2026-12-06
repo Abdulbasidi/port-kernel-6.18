@@ -1705,10 +1705,17 @@ kalP2PGOStationUpdate(struct GLUE_INFO *prGlueInfo,
 			rStationInfo.assoc_req_ies_len =
 				prCliStaRec->u2AssocReqIeLen;
 
+#if KERNEL_VERSION(6, 18, 0) <= CFG80211_VERSION_CODE
+			cfg80211_new_sta(
+				prP2pGlueInfo->aprRoleHandler->ieee80211_ptr,
+				aucBssid,
+				&rStationInfo, GFP_KERNEL);
+#else
 			cfg80211_new_sta(prP2pGlueInfo->aprRoleHandler,
 				/* struct net_device * dev, */
 				aucBssid,
 				&rStationInfo, GFP_KERNEL);
+#endif
 		} else {
 #if CFG_ENABLE_WIFI_DIRECT_CFG_80211
 			++prP2pGlueInfo->i4Generation;
@@ -1735,9 +1742,15 @@ kalP2PGOStationUpdate(struct GLUE_INFO *prGlueInfo,
 						RSN_AKM_SUITE_OWE)
 					break;
 				prCliStaRec->fgIsConnected = FALSE;
+#if KERNEL_VERSION(6, 18, 0) <= CFG80211_VERSION_CODE
+				cfg80211_del_sta(
+					prP2pGlueInfo->aprRoleHandler->ieee80211_ptr,
+					aucBssid, GFP_KERNEL);
+#else
 				cfg80211_del_sta(prP2pGlueInfo->aprRoleHandler,
 					/* struct net_device * dev, */
 					aucBssid, GFP_KERNEL);
+#endif
 			}
 #if CFG_STAINFO_FEATURE
 			kalMemCopy(&prGlueInfo->prAdapter->rSapLastStaRec,
@@ -2701,7 +2714,10 @@ void kalP2pIndicateChnlSwitchStarted(struct ADAPTER *prAdapter,
 	if (prP2PInfo->prWdev->iftype != NL80211_IFTYPE_AP)
 		goto queue_ctrl;
 
-#if (KERNEL_VERSION(6, 3, 0) <= CFG80211_VERSION_CODE)
+#if (KERNEL_VERSION(6, 18, 0) <= CFG80211_VERSION_CODE)
+	cfg80211_ch_switch_started_notify(prNetdevice, &chandef,
+					  ucLinkIdx, ucCsaCount, fgQuiet);
+#elif (KERNEL_VERSION(6, 3, 0) <= CFG80211_VERSION_CODE)
 	cfg80211_ch_switch_started_notify(prNetdevice, &chandef,
 				  ucLinkIdx, ucCsaCount, fgQuiet, 0);
 #elif (KERNEL_VERSION(6, 1, 0) <= CFG80211_VERSION_CODE) && \
@@ -2865,7 +2881,9 @@ void kalP2pIndicateChnlSwitch(struct ADAPTER *prAdapter,
 		chandef.center_freq2,
 		chandef.chan->dfs_state);
 
-#if (KERNEL_VERSION(6, 3, 0) <= CFG80211_VERSION_CODE)
+#if (KERNEL_VERSION(6, 18, 0) <= CFG80211_VERSION_CODE)
+	cfg80211_ch_switch_notify(prNetdevice, &chandef, linkIdx);
+#elif (KERNEL_VERSION(6, 3, 0) <= CFG80211_VERSION_CODE)
 	cfg80211_ch_switch_notify(prNetdevice, &chandef,
 		linkIdx, 0);
 #elif (CFG_ADVANCED_80211_MLO == 1)
