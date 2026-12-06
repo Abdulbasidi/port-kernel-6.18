@@ -35,6 +35,10 @@
 #include <asm/barrier.h>
 #include <soc/mediatek/smi.h>
 
+#if IS_REACHABLE(CONFIG_MTK_APUSYS_SUPPORT) && IS_ENABLED(CONFIG_MACH_MT6877)
+#include "../misc/mediatek/apusys/power/2.0/apusys_power.h"
+#endif
+
 #include <dt-bindings/memory/mtk-memory-port.h>
 
 #define REG_MMU_PT_BASE_ADDR			0x000
@@ -53,6 +57,7 @@
 #define F_INVLD_EN1				BIT(1)
 
 #define REG_MMU_MISC_CTRL			0x048
+#define F_MMU_COHERENCE_EN_MASK			(BIT(0) | BIT(16))
 #define F_MMU_IN_ORDER_WR_EN_MASK		(BIT(1) | BIT(17))
 #define F_MMU_STANDARD_AXI_MODE_MASK		(BIT(3) | BIT(19))
 
@@ -142,6 +147,8 @@
 /* 2 bits: iommu type */
 #define MTK_IOMMU_TYPE_MM		(0x0 << 13)
 #define MTK_IOMMU_TYPE_INFRA		(0x1 << 13)
+/* MT6877 APU IOMMU: no larbs, no runtime PM, powered by the APUSYS power driver */
+#define MTK_IOMMU_TYPE_APU		(0x2 << 13)
 #define MTK_IOMMU_TYPE_MASK		(0x3 << 13)
 /* PM and clock always on. e.g. infra iommu */
 #define PM_CLK_AO			BIT(15)
@@ -266,6 +273,7 @@ struct mtk_iommu_data {
 	struct clk			*power_clk;
 	phys_addr_t			protect_base; /* protect memory base */
 	struct reserved_mem		*boot_fb;
+	bool				apu_powered; /* Protected by bank[0].tlb_lock */
 	struct mtk_iommu_suspend_reg	reg;
 	struct iommu_group		*m4u_group[MTK_IOMMU_GROUP_MAX];
 	bool                            enable_4GB;
@@ -419,9 +427,17 @@ static void mtk_iommu_tlb_flush_all(struct mtk_iommu_data *data)
 	unsigned long flags;
 
 	spin_lock_irqsave(&bank->tlb_lock, flags);
-	writel_relaxed(F_INVLD_EN1 | F_INVLD_EN0, base + data->plat_data->inv_sel_reg);
-	writel_relaxed(F_ALL_INVLD, base + REG_MMU_INVALIDATE);
-	wmb(); /* Make sure the tlb flush all done */
+	/*
+	 * The APU IOMMU registers are only accessible while APU is powered.
+	 * Its power-on callback restores the tables and invalidates the TLB.
+	 */
+	if (!MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU) ||
+	    data->apu_powered) {
+		writel_relaxed(F_INVLD_EN1 | F_INVLD_EN0,
+			       base + data->plat_data->inv_sel_reg);
+		writel_relaxed(F_ALL_INVLD, base + REG_MMU_INVALIDATE);
+		wmb(); /* Make sure the tlb flush all done */
+	}
 	spin_unlock_irqrestore(&bank->tlb_lock, flags);
 }
 
@@ -438,6 +454,12 @@ static void mtk_iommu_tlb_flush_range_sync(unsigned long iova, size_t size,
 	u32 tmp;
 
 	for_each_m4u(data, head) {
+		/* Never wake the APU for an unmap; flush it only if powered. */
+		if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU)) {
+			mtk_iommu_tlb_flush_all(data);
+			continue;
+		}
+
 		/*
 		 * To avoid resume the iommu device frequently when the iommu device
 		 * is not active, it doesn't always call pm_runtime_get here, then tlb
@@ -501,7 +523,12 @@ static irqreturn_t mtk_iommu_isr(int irq, void *dev_id)
 	const struct mtk_iommu_plat_data *plat_data = data->plat_data;
 	void __iomem *base = bank->base;
 	u64 fault_iova, fault_pa;
+	unsigned long flags;
 	bool layer, write;
+
+	if (MTK_IOMMU_IS_TYPE(plat_data, MTK_IOMMU_TYPE_APU) &&
+	    !READ_ONCE(data->apu_powered))
+		return IRQ_NONE;
 
 	/* Read error info from registers */
 	int_state = readl_relaxed(base + REG_MMU_FAULT_ST1);
@@ -552,10 +579,12 @@ static irqreturn_t mtk_iommu_isr(int irq, void *dev_id)
 			layer, str_write_read(write));
 	}
 
-	/* Interrupt clear */
+	/* Interrupt clear. Serialize the RMW with the APU register restore. */
+	spin_lock_irqsave(&bank->tlb_lock, flags);
 	regval = readl_relaxed(base + REG_MMU_INT_CONTROL0);
 	regval |= F_INT_CLR_BIT;
 	writel_relaxed(regval, base + REG_MMU_INT_CONTROL0);
+	spin_unlock_irqrestore(&bank->tlb_lock, flags);
 
 	mtk_iommu_tlb_flush_all(data);
 
@@ -734,6 +763,10 @@ static int mtk_iommu_domain_finalise(struct mtk_iommu_domain *dom,
 	if (MTK_IOMMU_HAS_FLAG(data->plat_data, PGTABLE_PA_35_EN))
 		dom->cfg.quirks |= IO_PGTABLE_QUIRK_ARM_MTK_TTBR_EXT;
 
+	/* MT6877 APU uses the v7s shareable bit as ACP, disabled in stock. */
+	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU))
+		dom->cfg.quirks |= IO_PGTABLE_QUIRK_ARM_MTK_NO_SHARE;
+
 	if (MTK_IOMMU_HAS_FLAG(data->plat_data, HAS_4GB_MODE))
 		dom->cfg.oas = data->enable_4GB ? 33 : 32;
 	else
@@ -781,6 +814,41 @@ static void mtk_iommu_domain_free(struct iommu_domain *domain)
 	kfree(to_mtk_domain(domain));
 }
 
+/*
+ * The APU IOMMU has no runtime PM: its registers can only be touched while
+ * the APUSYS power driver has APU powered. The power-on callback programs the
+ * hardware; here only record the domain and, if APU is already powered,
+ * install the table.
+ */
+static int mtk_iommu_apu_attach(struct mtk_iommu_data *data,
+				struct mtk_iommu_domain *dom,
+				struct device *dev, unsigned int bankid)
+{
+	struct mtk_iommu_bank_data *bank = &data->bank[bankid];
+	unsigned long flags;
+
+	mutex_lock(&data->mutex);
+	spin_lock_irqsave(&bank->tlb_lock, flags);
+	if (!bank->m4u_dom) {
+		bank->m4u_dom = dom;
+		/* Registration may find APU already powered by another user. */
+		if (data->apu_powered) {
+			writel(dom->cfg.arm_v7s_cfg.ttbr,
+			       bank->base + REG_MMU_PT_BASE_ADDR);
+			writel_relaxed(F_INVLD_EN1 | F_INVLD_EN0,
+				       bank->base + data->plat_data->inv_sel_reg);
+			writel_relaxed(F_ALL_INVLD,
+				       bank->base + REG_MMU_INVALIDATE);
+			wmb(); /* Order the new TTBR and invalidate before unlock. */
+		}
+	}
+	spin_unlock_irqrestore(&bank->tlb_lock, flags);
+	mutex_unlock(&data->mutex);
+
+	/* All APU IOVA regions are above 12G. */
+	return dma_set_mask_and_coherent(dev, DMA_BIT_MASK(34));
+}
+
 static int mtk_iommu_attach_device(struct iommu_domain *domain,
 				   struct device *dev)
 {
@@ -812,6 +880,9 @@ static int mtk_iommu_attach_device(struct iommu_domain *domain,
 		dom->bank = &data->bank[bankid];
 	}
 	mutex_unlock(&dom->mutex);
+
+	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU))
+		return mtk_iommu_apu_attach(data, dom, dev, bankid);
 
 	mutex_lock(&data->mutex);
 	bank = &data->bank[bankid];
@@ -1086,6 +1157,17 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
 		list_add_tail(&region->list, head);
 	}
 
+	/* VPU/reviser use the explicit allocator, not the generic DMA allocator. */
+	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU) && regionid) {
+		curdom = data->plat_data->iova_region + regionid;
+		region = iommu_alloc_resv_region(curdom->iova_base, curdom->size,
+						 prot, IOMMU_RESV_RESERVED,
+						 GFP_KERNEL);
+		if (region)
+			list_add_tail(&region->list, head);
+		return;
+	}
+
 	curdom = data->plat_data->iova_region + regionid;
 	for (i = 0; i < data->plat_data->iova_region_nr; i++) {
 		resv = data->plat_data->iova_region + i;
@@ -1126,7 +1208,7 @@ static const struct iommu_ops mtk_iommu_ops = {
 	}
 };
 
-static int mtk_iommu_hw_init(const struct mtk_iommu_data *data, unsigned int bankid)
+static void mtk_iommu_hw_program(const struct mtk_iommu_data *data, unsigned int bankid)
 {
 	const struct mtk_iommu_bank_data *bankx = &data->bank[bankid];
 	const struct mtk_iommu_bank_data *bank0 = &data->bank[0];
@@ -1171,10 +1253,15 @@ static int mtk_iommu_hw_init(const struct mtk_iommu_data *data, unsigned int ban
 		regval = 0;
 	} else {
 		regval = readl_relaxed(bank0->base + REG_MMU_MISC_CTRL);
-		if (!MTK_IOMMU_HAS_FLAG(data->plat_data, STD_AXI_MODE))
-			regval &= ~F_MMU_STANDARD_AXI_MODE_MASK;
-		if (MTK_IOMMU_HAS_FLAG(data->plat_data, OUT_ORDER_WR_EN))
-			regval &= ~F_MMU_IN_ORDER_WR_EN_MASK;
+		if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU)) {
+			regval |= F_MMU_COHERENCE_EN_MASK |
+				  F_MMU_IN_ORDER_WR_EN_MASK;
+		} else {
+			if (!MTK_IOMMU_HAS_FLAG(data->plat_data, STD_AXI_MODE))
+				regval &= ~F_MMU_STANDARD_AXI_MODE_MASK;
+			if (MTK_IOMMU_HAS_FLAG(data->plat_data, OUT_ORDER_WR_EN))
+				regval &= ~F_MMU_IN_ORDER_WR_EN_MASK;
+		}
 	}
 	writel_relaxed(regval, bank0->base + REG_MMU_MISC_CTRL);
 
@@ -1202,6 +1289,13 @@ static int mtk_iommu_hw_init(const struct mtk_iommu_data *data, unsigned int ban
 		regval = lower_32_bits(data->protect_base) |
 			 upper_32_bits(data->protect_base);
 	writel_relaxed(regval, bankx->base + REG_MMU_IVRP_PADDR);
+}
+
+static int mtk_iommu_hw_init(const struct mtk_iommu_data *data, unsigned int bankid)
+{
+	const struct mtk_iommu_bank_data *bankx = &data->bank[bankid];
+
+	mtk_iommu_hw_program(data, bankid);
 
 	if (devm_request_irq(bankx->parent_dev, bankx->irq, mtk_iommu_isr, 0,
 			     dev_name(bankx->parent_dev), (void *)bankx)) {
@@ -1217,6 +1311,107 @@ static const struct component_master_ops mtk_iommu_com_ops = {
 	.bind		= mtk_iommu_bind,
 	.unbind		= mtk_iommu_unbind,
 };
+
+#if IS_REACHABLE(CONFIG_MTK_APUSYS_SUPPORT) && IS_ENABLED(CONFIG_MACH_MT6877)
+static struct mtk_iommu_data *mt6877_apu;
+
+/* Called with bank[0].tlb_lock held and APU powered. */
+static void mtk_iommu_apu_restore_locked(struct mtk_iommu_data *data)
+{
+	struct mtk_iommu_bank_data *bank = &data->bank[0];
+	struct mtk_iommu_domain *dom = bank->m4u_dom;
+
+	mtk_iommu_hw_program(data, 0);
+	/* io-pgtable encodes PA[34:32] in TTBR[2:0], as in A34x. */
+	if (dom)
+		writel(dom->cfg.arm_v7s_cfg.ttbr, bank->base + REG_MMU_PT_BASE_ADDR);
+	writel_relaxed(F_INVLD_EN1 | F_INVLD_EN0,
+		       bank->base + data->plat_data->inv_sel_reg);
+	writel_relaxed(F_ALL_INVLD, bank->base + REG_MMU_INVALIDATE);
+	wmb(); /* Install the restored table before clients resume APU work. */
+}
+
+static void mtk_iommu_apu_power_on(void *unused)
+{
+	struct mtk_iommu_data *data = mt6877_apu;
+	struct mtk_iommu_bank_data *bank = &data->bank[0];
+	unsigned long flags;
+
+	spin_lock_irqsave(&bank->tlb_lock, flags);
+	mtk_iommu_apu_restore_locked(data);
+	data->apu_powered = true;
+	spin_unlock_irqrestore(&bank->tlb_lock, flags);
+	enable_irq(bank->irq);
+}
+
+static void mtk_iommu_apu_power_off(void *unused)
+{
+	struct mtk_iommu_data *data = mt6877_apu;
+	struct mtk_iommu_bank_data *bank = &data->bank[0];
+	unsigned long flags;
+
+	disable_irq(bank->irq);
+	spin_lock_irqsave(&bank->tlb_lock, flags);
+	data->apu_powered = false;
+	spin_unlock_irqrestore(&bank->tlb_lock, flags);
+}
+#endif
+
+static int mtk_iommu_apu_register(struct mtk_iommu_data *data)
+{
+#if IS_REACHABLE(CONFIG_MTK_APUSYS_SUPPORT) && IS_ENABLED(CONFIG_MACH_MT6877)
+	struct mtk_iommu_bank_data *bank = &data->bank[0];
+	int ret;
+
+	if (mt6877_apu)
+		return -EBUSY;
+	/* Interrupts stay off until the APUSYS power driver powers APU on. */
+	ret = devm_request_irq(data->dev, bank->irq, mtk_iommu_isr, 0,
+			       dev_name(data->dev), bank);
+	if (ret)
+		return ret;
+	disable_irq(bank->irq);
+	mt6877_apu = data;
+	ret = apu_power_callback_device_register(IOMMU,
+		mtk_iommu_apu_power_on, mtk_iommu_apu_power_off);
+	if (ret) {
+		mt6877_apu = NULL;
+		return -ENOMEM;
+	}
+	return 0;
+#else
+	return -ENODEV;
+#endif
+}
+
+static void mtk_iommu_apu_unregister(struct mtk_iommu_data *data)
+{
+#if IS_REACHABLE(CONFIG_MTK_APUSYS_SUPPORT) && IS_ENABLED(CONFIG_MACH_MT6877)
+	apu_power_callback_device_unregister(IOMMU);
+	if (data->apu_powered)
+		mtk_iommu_apu_power_off(NULL);
+	mt6877_apu = NULL;
+#endif
+}
+
+/* The APUSYS power driver must be bound before APU registers are programmed. */
+static int mtk_iommu_apu_check_power(struct device *dev)
+{
+	struct device_node *node;
+	struct platform_device *power;
+	bool ready;
+
+	node = of_parse_phandle(dev->of_node, "mediatek,apu-power", 0);
+	if (!node)
+		return -EINVAL;
+	power = of_find_device_by_node(node);
+	of_node_put(node);
+	if (!power)
+		return -EPROBE_DEFER;
+	ready = device_is_bound(&power->dev);
+	put_device(&power->dev);
+	return ready ? 0 : -EPROBE_DEFER;
+}
 
 static int mtk_iommu_find_boot_fb(struct mtk_iommu_data *data)
 {
@@ -1410,6 +1605,12 @@ static int mtk_iommu_probe(struct platform_device *pdev)
 	data->dev = dev;
 	data->plat_data = of_device_get_match_data(dev);
 
+	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU)) {
+		ret = mtk_iommu_apu_check_power(dev);
+		if (ret)
+			return ret;
+	}
+
 	ret = mtk_iommu_find_boot_fb(data);
 	if (ret)
 		return ret;
@@ -1506,7 +1707,14 @@ static int mtk_iommu_probe(struct platform_device *pdev)
 		}
 	}
 
-	pm_runtime_enable(dev);
+	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU)) {
+		/* The page table is DMA-mapped by this device. */
+		ret = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(35));
+		if (ret)
+			return ret;
+	} else {
+		pm_runtime_enable(dev);
+	}
 
 	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_MM)) {
 		ret = mtk_iommu_mm_dts_parse(dev, &match, data);
@@ -1541,9 +1749,15 @@ static int mtk_iommu_probe(struct platform_device *pdev)
 	if (ret)
 		goto out_list_del;
 
+	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU)) {
+		ret = mtk_iommu_apu_register(data);
+		if (ret)
+			goto out_sysfs_remove;
+	}
+
 	ret = iommu_device_register(&data->iommu, &mtk_iommu_ops, dev);
 	if (ret)
-		goto out_sysfs_remove;
+		goto out_apu_unregister;
 
 	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_MM)) {
 		ret = component_master_add_with_match(dev, &mtk_iommu_com_ops, match);
@@ -1554,6 +1768,9 @@ static int mtk_iommu_probe(struct platform_device *pdev)
 
 out_device_unregister:
 	iommu_device_unregister(&data->iommu);
+out_apu_unregister:
+	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU))
+		mtk_iommu_apu_unregister(data);
 out_sysfs_remove:
 	iommu_device_sysfs_remove(&data->iommu);
 out_list_del:
@@ -1565,7 +1782,8 @@ out_list_del:
 			put_device(data->larb_imu[i].dev);
 	}
 out_runtime_disable:
-	pm_runtime_disable(dev);
+	if (!MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU))
+		pm_runtime_disable(dev);
 	return ret;
 }
 
@@ -1574,6 +1792,9 @@ static void mtk_iommu_remove(struct platform_device *pdev)
 	struct mtk_iommu_data *data = platform_get_drvdata(pdev);
 	struct mtk_iommu_bank_data *bank;
 	int i;
+
+	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU))
+		mtk_iommu_apu_unregister(data);
 
 	iommu_device_sysfs_remove(&data->iommu);
 	iommu_device_unregister(&data->iommu);
@@ -1587,7 +1808,8 @@ static void mtk_iommu_remove(struct platform_device *pdev)
 		for (i = 0; i < MTK_LARB_NR_MAX; i++)
 			put_device(data->larb_imu[i].dev);
 	}
-	pm_runtime_disable(&pdev->dev);
+	if (!MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU))
+		pm_runtime_disable(&pdev->dev);
 	for (i = 0; i < data->plat_data->banks_num; i++) {
 		bank = &data->bank[i];
 		if (!bank->m4u_dom)
@@ -1602,6 +1824,9 @@ static int __maybe_unused mtk_iommu_runtime_suspend(struct device *dev)
 	struct mtk_iommu_suspend_reg *reg = &data->reg;
 	void __iomem *base;
 	int i = 0;
+
+	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU))
+		return 0; /* APUSYS power callbacks own save/restore. */
 
 	base = data->bank[i].base;
 	reg->wr_len_ctrl = readl_relaxed(base + REG_MMU_WR_LEN_CTRL);
@@ -1629,6 +1854,9 @@ static int __maybe_unused mtk_iommu_runtime_resume(struct device *dev)
 	struct mtk_iommu_domain *m4u_dom;
 	void __iomem *base;
 	int ret, i = 0;
+
+	if (MTK_IOMMU_IS_TYPE(data->plat_data, MTK_IOMMU_TYPE_APU))
+		return 0; /* APUSYS power callbacks own save/restore. */
 
 	ret = clk_prepare_enable(data->power_clk);
 	if (ret) {
@@ -1784,6 +2012,34 @@ static const struct mtk_iommu_plat_data mt6877_data_mm = {
 	.larbid_remap   = {{0}, {1}, {4, 5}, {7}, {2}, {9, 11, 19, 20},
 			   {0, 14, 16}, {0, 13, 18, 17}},
 };
+
+#if IS_REACHABLE(CONFIG_MTK_APUSYS_SUPPORT) && IS_ENABLED(CONFIG_MACH_MT6877)
+/* Ruby 4.19 MT6877 firmware contract; A34x's VLM/code apertures differ. */
+static const struct mtk_iommu_iova_region mt6877_apu_domains[] = {
+	{ .iova_base = 0x300000000ULL, .size = SZ_4G },		/* data */
+	{ .iova_base = 0x370000000ULL, .size = 0x12600000 },	/* VPU code */
+	{ .iova_base = 0x308000000ULL, .size = SZ_32M },	/* reviser VLM */
+	{ .iova_base = 0x310000000ULL, .size = SZ_256M },	/* reserved data */
+};
+
+static const u32 mt6877_apu_ports[4][MTK_LARB_NR_MAX] = {
+	[0] = { [21] = BIT(1) },
+	[1] = { [21] = BIT(0) },
+	[2] = { [21] = BIT(2) },
+};
+
+static const struct mtk_iommu_plat_data mt6877_data_apu = {
+	.m4u_plat       = M4U_MT6877,
+	.flags          = IOVA_34_EN | WR_THROT_EN | DCM_DISABLE |
+			  MTK_IOMMU_TYPE_APU,
+	.inv_sel_reg    = REG_MMU_INV_SEL_GEN2,
+	.banks_num      = 1,
+	.banks_enable   = {true},
+	.iova_region    = mt6877_apu_domains,
+	.iova_region_nr = ARRAY_SIZE(mt6877_apu_domains),
+	.iova_region_larb_msk = mt6877_apu_ports,
+};
+#endif
 
 static const struct mtk_iommu_plat_data mt8167_data = {
 	.m4u_plat     = M4U_MT8167,
@@ -2002,6 +2258,9 @@ static const struct of_device_id mtk_iommu_of_ids[] = {
 	{ .compatible = "mediatek,mt6779-m4u", .data = &mt6779_data},
 	{ .compatible = "mediatek,mt6795-m4u", .data = &mt6795_data},
 	{ .compatible = "mediatek,mt6877-iommu0", .data = &mt6877_data_mm},
+#if IS_REACHABLE(CONFIG_MTK_APUSYS_SUPPORT) && IS_ENABLED(CONFIG_MACH_MT6877)
+	{ .compatible = "mediatek,mt6877-iommu1", .data = &mt6877_data_apu},
+#endif
 	{ .compatible = "mediatek,mt6893-iommu-mm", .data = &mt6893_data},
 	{ .compatible = "mediatek,mt8167-m4u", .data = &mt8167_data},
 	{ .compatible = "mediatek,mt8173-m4u", .data = &mt8173_data},
