@@ -11,7 +11,6 @@
 #include "mtk_iommu.h"
 #include "mach/pseudo_m4u.h"
 #elif defined(CONFIG_MTK_IOMMU)
-#include "mtk_iommu.h"
 #include <dt-bindings/memory/mt6877-larb-port.h>
 #else
 
