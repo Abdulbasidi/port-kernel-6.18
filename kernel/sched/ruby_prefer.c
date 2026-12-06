@@ -102,7 +102,7 @@ int ruby_prefer_cpu(struct task_struct *p, int selected_cpu)
 	if (selected_cpu >= 0 && selected_cpu < nr_cpu_ids &&
 	    cpu_active(selected_cpu) &&
 	    cpumask_test_cpu(selected_cpu, p->cpus_ptr))
-		selected_capacity = capacity_orig_of(selected_cpu);
+		selected_capacity = arch_scale_cpu_capacity(selected_cpu);
 
 	/* Stock Ruby searches capacity classes in preference order. Within a
 	 * class it keeps the scheduler's selected CPU, then looks for an idle
@@ -115,7 +115,7 @@ int ruby_prefer_cpu(struct task_struct *p, int selected_cpu)
 		    !available_idle_cpu(cpu))
 			continue;
 
-		capacity = capacity_orig_of(cpu);
+		capacity = arch_scale_cpu_capacity(cpu);
 		if (idle_cpu < 0 ||
 		    (prefer == RUBY_PREFER_BIG && capacity > idle_capacity) ||
 		    (prefer == RUBY_PREFER_LITTLE && capacity < idle_capacity) ||

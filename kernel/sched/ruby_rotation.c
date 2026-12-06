@@ -128,7 +128,7 @@ static unsigned long ruby_min_capacity(void)
 
 	for_each_online_cpu(cpu)
 		if (cpu_active(cpu))
-			min_capacity = min(min_capacity, capacity_orig_of(cpu));
+			min_capacity = min(min_capacity, arch_scale_cpu_capacity(cpu));
 
 	return min_capacity;
 }
@@ -176,7 +176,7 @@ static void ruby_rotation_tick(void *unused, struct rq *source_rq)
 		return;
 
 	min_capacity = ruby_min_capacity();
-	source_capacity = capacity_orig_of(source_cpu);
+	source_capacity = arch_scale_cpu_capacity(source_cpu);
 	if (source_capacity != min_capacity)
 		return;
 
@@ -191,7 +191,7 @@ static void ruby_rotation_tick(void *unused, struct rq *source_rq)
 
 	/* Only the longest-running misfit task on a slow CPU can rotate. */
 	for_each_online_cpu(cpu) {
-		if (!cpu_active(cpu) || capacity_orig_of(cpu) != min_capacity)
+		if (!cpu_active(cpu) || arch_scale_cpu_capacity(cpu) != min_capacity)
 			continue;
 		rq = cpu_rq(cpu);
 		source = READ_ONCE(rq->curr);
@@ -214,7 +214,7 @@ static void ruby_rotation_tick(void *unused, struct rq *source_rq)
 		goto unlock;
 
 	for_each_online_cpu(cpu) {
-		if (!cpu_active(cpu) || capacity_orig_of(cpu) <= min_capacity)
+		if (!cpu_active(cpu) || arch_scale_cpu_capacity(cpu) <= min_capacity)
 			continue;
 		rq = cpu_rq(cpu);
 		candidate = READ_ONCE(rq->curr);
