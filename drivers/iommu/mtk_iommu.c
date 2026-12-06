@@ -36,6 +36,7 @@
 #include <dt-bindings/memory/mtk-memory-port.h>
 
 #define REG_MMU_PT_BASE_ADDR			0x000
+#define MMU_PT_ADDR_MASK			GENMASK(31, 7)
 
 #define REG_MMU_INVALIDATE			0x020
 #define F_ALL_INVLD				0x2
@@ -147,6 +148,10 @@
 #define TF_PORT_TO_ADDR_MT8173		BIT(18)
 #define INT_ID_PORT_WIDTH_6		BIT(19)
 #define CFG_IFA_MASTER_IN_ATF		BIT(20)
+/* Has a "power" clock which gates the whole multimedia subsystem. */
+#define HAS_POWER_CLK			BIT(21)
+/* The page table base register only takes the address, not the TTBR attributes. */
+#define PT_BASE_ADDR_ONLY		BIT(22)
 
 #define MTK_IOMMU_HAS_FLAG_MASK(pdata, _x, mask)	\
 				((((pdata)->flags) & (mask)) == (_x))
@@ -167,6 +172,7 @@ enum mtk_iommu_plat {
 	M4U_MT2712,
 	M4U_MT6779,
 	M4U_MT6795,
+	M4U_MT6877,
 	M4U_MT8167,
 	M4U_MT8173,
 	M4U_MT8183,
@@ -253,6 +259,7 @@ struct mtk_iommu_bank_data {
 struct mtk_iommu_data {
 	struct device			*dev;
 	struct clk			*bclk;
+	struct clk			*power_clk;
 	phys_addr_t			protect_base; /* protect memory base */
 	struct mtk_iommu_suspend_reg	reg;
 	struct iommu_group		*m4u_group[MTK_IOMMU_GROUP_MAX];
@@ -362,6 +369,21 @@ static const struct mtk_iommu_iova_region mt8192_multi_dom[MT8192_MULTI_REGION_N
 	#endif
 };
 
+/*
+ * MT6877 multimedia IOVA regions, copied unchanged from the 6.6 vendor
+ * driver: unlike mt8192_multi_dom the 4G regions have no 8M gap and there
+ * is no 12G-16G region.
+ */
+static const struct mtk_iommu_iova_region mt6877_multi_dom[] = {
+	{ .iova_base = 0x0,		.size = SZ_4G},		/* disp: 0 ~ 4G */
+	#if IS_ENABLED(CONFIG_ARCH_DMA_ADDR_T_64BIT)
+	{ .iova_base = SZ_4G,		.size = SZ_4G},		/* vdec: 4G ~ 8G */
+	{ .iova_base = SZ_4G * 2,	.size = SZ_4G},		/* CAM/MDP: 8G ~ 12G */
+	{ .iova_base = 0x240000000ULL,	.size = 0x4000000},	/* CCU0 */
+	{ .iova_base = 0x244000000ULL,	.size = 0x4000000},	/* CCU1 */
+	#endif
+};
+
 /* If 2 M4U share a domain(use the same hwlist), Put the corresponding info in first data.*/
 static struct mtk_iommu_data *mtk_iommu_get_frst_data(struct list_head *hwlist)
 {
@@ -371,6 +393,17 @@ static struct mtk_iommu_data *mtk_iommu_get_frst_data(struct list_head *hwlist)
 static struct mtk_iommu_domain *to_mtk_domain(struct iommu_domain *dom)
 {
 	return container_of(dom, struct mtk_iommu_domain, domain);
+}
+
+/* The value for REG_MMU_PT_BASE_ADDR. */
+static u32 mtk_iommu_ttbr(const struct mtk_iommu_data *data,
+			  const struct mtk_iommu_domain *dom)
+{
+	u32 ttbr = dom->cfg.arm_v7s_cfg.ttbr;
+
+	if (MTK_IOMMU_HAS_FLAG(data->plat_data, PT_BASE_ADDR_ONLY))
+		ttbr &= MMU_PT_ADDR_MASK;
+	return ttbr;
 }
 
 static void mtk_iommu_tlb_flush_all(struct mtk_iommu_data *data)
@@ -751,7 +784,7 @@ static int mtk_iommu_attach_device(struct iommu_domain *domain,
 			goto err_unlock;
 		}
 		bank->m4u_dom = dom;
-		writel(dom->cfg.arm_v7s_cfg.ttbr, bank->base + REG_MMU_PT_BASE_ADDR);
+		writel(mtk_iommu_ttbr(data, dom), bank->base + REG_MMU_PT_BASE_ADDR);
 
 		pm_runtime_put(m4udev);
 	}
@@ -1346,6 +1379,12 @@ static int mtk_iommu_probe(struct platform_device *pdev)
 			return PTR_ERR(data->bclk);
 	}
 
+	if (MTK_IOMMU_HAS_FLAG(data->plat_data, HAS_POWER_CLK)) {
+		data->power_clk = devm_clk_get_optional(dev, "power");
+		if (IS_ERR(data->power_clk))
+			return PTR_ERR(data->power_clk);
+	}
+
 	if (MTK_IOMMU_HAS_FLAG(data->plat_data, PGTABLE_PA_35_EN)) {
 		ret = dma_set_mask(dev, DMA_BIT_MASK(35));
 		if (ret) {
@@ -1466,6 +1505,7 @@ static int __maybe_unused mtk_iommu_runtime_suspend(struct device *dev)
 		reg->ivrp_paddr[i] = readl_relaxed(base + REG_MMU_IVRP_PADDR);
 	} while (++i < data->plat_data->banks_num);
 	clk_disable_unprepare(data->bclk);
+	clk_disable_unprepare(data->power_clk);
 	return 0;
 }
 
@@ -1477,9 +1517,17 @@ static int __maybe_unused mtk_iommu_runtime_resume(struct device *dev)
 	void __iomem *base;
 	int ret, i = 0;
 
+	ret = clk_prepare_enable(data->power_clk);
+	if (ret) {
+		dev_err(data->dev, "Failed to enable power clock(%d) in resume\n",
+			ret);
+		return ret;
+	}
+
 	ret = clk_prepare_enable(data->bclk);
 	if (ret) {
 		dev_err(data->dev, "Failed to enable clk(%d) in resume\n", ret);
+		clk_disable_unprepare(data->power_clk);
 		return ret;
 	}
 
@@ -1504,7 +1552,7 @@ static int __maybe_unused mtk_iommu_runtime_resume(struct device *dev)
 		writel_relaxed(reg->int_control[i], base + REG_MMU_INT_CONTROL0);
 		writel_relaxed(reg->int_main_control[i], base + REG_MMU_INT_MAIN_CONTROL);
 		writel_relaxed(reg->ivrp_paddr[i], base + REG_MMU_IVRP_PADDR);
-		writel(m4u_dom->cfg.arm_v7s_cfg.ttbr, base + REG_MMU_PT_BASE_ADDR);
+		writel(mtk_iommu_ttbr(data, m4u_dom), base + REG_MMU_PT_BASE_ADDR);
 	} while (++i < data->plat_data->banks_num);
 
 	/*
@@ -1583,6 +1631,45 @@ static const struct mtk_iommu_plat_data mt6893_data = {
 	.iova_region_larb_msk = mt8192_larb_region_msk,
 	.larbid_remap    = {{0}, {1}, {4, 5}, {7}, {2}, {9, 11, 19, 20},
 			    {0, 14, 16}, {0, 13, 18, 17}},
+};
+
+/*
+ * MT6877 assigns display, video and MDP masters to separate 4 GiB IOVA
+ * regions. The DT port IDs identify the larb and port; use that topology
+ * instead of relying on dma-ranges on leaf devices.
+ */
+static const u32 mt6877_larb_region_msk[5][MTK_LARB_NR_MAX] = {
+	[0] = { ~0U, ~0U },			/* display: larb0/1 */
+	[1] = { [4] = ~0U, [7] = ~0U },		/* video: larb4/7 */
+	[2] = {
+		[2] = ~0U,
+		[9] = ~0U,
+		[11] = ~0U,
+		[13] = (u32)~(BIT(9) | BIT(10)),
+		[14] = (u32)~(BIT(4) | BIT(5)),
+		[16] = ~0U,
+		[17] = ~0U,
+		[18] = ~0U,
+		[19] = ~0U,
+		[20] = ~0U,
+	},
+	[3] = { [13] = BIT(9) | BIT(10) },	/* CCU0 */
+	[4] = { [14] = BIT(4) | BIT(5) },	/* CCU1 */
+};
+
+static const struct mtk_iommu_plat_data mt6877_data_mm = {
+	.m4u_plat       = M4U_MT6877,
+	.flags          = HAS_BCLK | HAS_SUB_COMM_2BITS | OUT_ORDER_WR_EN |
+			  WR_THROT_EN | IOVA_34_EN | MTK_IOMMU_TYPE_MM |
+			  HAS_POWER_CLK | PT_BASE_ADDR_ONLY,
+	.inv_sel_reg    = REG_MMU_INV_SEL_GEN2,
+	.banks_num      = 1,
+	.banks_enable   = {true},
+	.iova_region    = mt6877_multi_dom,
+	.iova_region_nr = ARRAY_SIZE(mt6877_multi_dom),
+	.iova_region_larb_msk = mt6877_larb_region_msk,
+	.larbid_remap   = {{0}, {1}, {4, 5}, {7}, {2}, {9, 11, 19, 20},
+			   {0, 14, 16}, {0, 13, 18, 17}},
 };
 
 static const struct mtk_iommu_plat_data mt8167_data = {
@@ -1801,6 +1888,7 @@ static const struct of_device_id mtk_iommu_of_ids[] = {
 	{ .compatible = "mediatek,mt2712-m4u", .data = &mt2712_data},
 	{ .compatible = "mediatek,mt6779-m4u", .data = &mt6779_data},
 	{ .compatible = "mediatek,mt6795-m4u", .data = &mt6795_data},
+	{ .compatible = "mediatek,mt6877-iommu0", .data = &mt6877_data_mm},
 	{ .compatible = "mediatek,mt6893-iommu-mm", .data = &mt6893_data},
 	{ .compatible = "mediatek,mt8167-m4u", .data = &mt8167_data},
 	{ .compatible = "mediatek,mt8173-m4u", .data = &mt8173_data},
