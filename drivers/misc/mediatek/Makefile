@@ -121,6 +121,8 @@ obj-y += mmdvfs/
 obj-y += iommu/
 obj-y += mmqos/
 obj-$(CONFIG_MTK_PERF_COMMON) += perf_common/
+obj-$(CONFIG_MTK_PERFORMANCE_MODULE) += performance/
+obj-$(CONFIG_MTK_TASK_TURBO) += task_turbo/
 obj-$(CONFIG_MTK_SYSTRACKER_V2) += systracker/
 ifeq ($(CONFIG_MTK_GAUGE_VERSION),30)
 obj-y += power/
