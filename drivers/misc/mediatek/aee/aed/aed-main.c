@@ -2612,8 +2612,7 @@ static enum hrtimer_restart aed_timer_fn(struct hrtimer *hrtimer)
 
 static void aed_hrtimer_init(void)
 {
-	hrtimer_init(&aed_hrtimer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	aed_hrtimer.function = aed_timer_fn;
+	hrtimer_setup(&aed_hrtimer, aed_timer_fn, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	hrtimer_start(&aed_hrtimer, ms_to_ktime(period_ms),
 		      HRTIMER_MODE_REL_PINNED);
 }
