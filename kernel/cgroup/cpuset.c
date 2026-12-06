@@ -3554,6 +3554,15 @@ static struct cftype dfl_files[] = {
 		.flags = CFTYPE_ONLY_ON_ROOT,
 	},
 
+#ifdef CONFIG_MTK_RUBY_SCHED_PREFER
+	{
+		.name = "prefer_cpu",
+		.read_u64 = ruby_cpuset_prefer_cpu_read,
+		.write_u64 = ruby_cpuset_prefer_cpu_write,
+		.private = FILE_PREFER_CPU,
+	},
+#endif
+
 	{ }	/* terminate */
 };
 
@@ -4195,6 +4204,43 @@ void cpuset_cpus_allowed(struct task_struct *tsk, struct cpumask *pmask)
 	spin_unlock_irqrestore(&callback_lock, flags);
 }
 EXPORT_SYMBOL_GPL(cpuset_cpus_allowed);
+
+#ifdef CONFIG_MTK_RUBY_SCHED_PREFER
+u64 ruby_cpuset_prefer_cpu_read(struct cgroup_subsys_state *css,
+				struct cftype *cft)
+{
+	return READ_ONCE(css_cs(css)->prefer_cpu);
+}
+
+int ruby_cpuset_prefer_cpu_write(struct cgroup_subsys_state *css,
+				 struct cftype *cft, u64 val)
+{
+	struct cpuset *cs = css_cs(css);
+	int retval = 0;
+
+	cpuset_full_lock();
+	if (!is_cpuset_online(cs))
+		retval = -ENODEV;
+	else if (val > 2)
+		retval = -EINVAL;
+	else
+		WRITE_ONCE(cs->prefer_cpu, val);
+	cpuset_full_unlock();
+	return retval;
+}
+
+int ruby_cpuset_prefer_cpu(struct task_struct *task)
+{
+	int prefer;
+
+	rcu_read_lock();
+	prefer = READ_ONCE(task_cs(task)->prefer_cpu);
+	rcu_read_unlock();
+
+	return prefer;
+}
+EXPORT_SYMBOL_GPL(ruby_cpuset_prefer_cpu);
+#endif
 
 /**
  * cpuset_cpus_allowed_fallback - final fallback before complete catastrophe.

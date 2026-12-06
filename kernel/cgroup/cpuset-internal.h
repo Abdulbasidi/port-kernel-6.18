@@ -65,6 +65,9 @@ typedef enum {
 	FILE_SCHED_LOAD_BALANCE,
 	FILE_PARTITION_ROOT,
 	FILE_SCHED_RELAX_DOMAIN_LEVEL,
+#ifdef CONFIG_MTK_RUBY_SCHED_PREFER
+	FILE_PREFER_CPU,
+#endif
 	FILE_MEMORY_PRESSURE_ENABLED,
 	FILE_MEMORY_PRESSURE,
 	FILE_SPREAD_PAGE,
@@ -154,6 +157,11 @@ struct cpuset {
 
 	/* for custom sched domain */
 	int relax_domain_level;
+
+#ifdef CONFIG_MTK_RUBY_SCHED_PREFER
+	/* Stock MediaTek cpuset CPU preference: 0=none, 1=big, 2=little. */
+	u64 prefer_cpu;
+#endif
 
 	/* number of valid local child partitions */
 	int nr_subparts;
@@ -277,6 +285,12 @@ ssize_t cpuset_write_resmask(struct kernfs_open_file *of,
 				    char *buf, size_t nbytes, loff_t off);
 int cpuset_common_seq_show(struct seq_file *sf, void *v);
 void cpuset_full_lock(void);
+#ifdef CONFIG_MTK_RUBY_SCHED_PREFER
+u64 ruby_cpuset_prefer_cpu_read(struct cgroup_subsys_state *css,
+				 struct cftype *cft);
+int ruby_cpuset_prefer_cpu_write(struct cgroup_subsys_state *css,
+				 struct cftype *cft, u64 val);
+#endif
 void cpuset_full_unlock(void);
 
 /*

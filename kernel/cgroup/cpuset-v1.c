@@ -567,6 +567,15 @@ struct cftype cpuset1_files[] = {
 		.private = FILE_SCHED_RELAX_DOMAIN_LEVEL,
 	},
 
+#ifdef CONFIG_MTK_RUBY_SCHED_PREFER
+	{
+		.name = "prefer_cpu",
+		.read_u64 = ruby_cpuset_prefer_cpu_read,
+		.write_u64 = ruby_cpuset_prefer_cpu_write,
+		.private = FILE_PREFER_CPU,
+	},
+#endif
+
 	{
 		.name = "memory_migrate",
 		.read_u64 = cpuset_read_u64,
