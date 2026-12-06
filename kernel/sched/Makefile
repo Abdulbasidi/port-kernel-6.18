@@ -37,4 +37,7 @@ obj-y += core.o
 obj-y += fair.o
 obj-y += build_policy.o
 obj-y += build_utility.o
+obj-$(CONFIG_MTK_RUBY_SCHED_PREFER) += ruby_prefer.o
+obj-$(CONFIG_MTK_RUBY_SCHED_PREFER) += ruby_isolation.o
+obj-$(CONFIG_MTK_RUBY_BIG_TASK_ROTATION) += ruby_rotation.o
 obj-$(CONFIG_ANDROID_VENDOR_HOOKS) += vendor_hooks.o
