@@ -993,9 +993,6 @@ static void thermal_release(struct device *dev)
 static struct class *thermal_class;
 
 #ifdef CONFIG_MACH_MT6877
-/* Ruby's stock thermal daemon and camera HAL exchange state through this
- * device. These values are userspace-owned; they are not thermal zone data.
- */
 struct thermal_message_int {
 	struct device_attribute attr;
 	atomic_t value;
@@ -1111,6 +1108,34 @@ static ssize_t usb_online_show(struct device *dev,
 }
 static DEVICE_ATTR_RO(usb_online);
 
+static atomic_t thermal_message_usb_online = ATOMIC_INIT(-1);
+
+static int thermal_message_psy_notify(struct notifier_block *nb,
+				      unsigned long event, void *data)
+{
+	struct power_supply *psy = data;
+	union power_supply_propval value;
+	int online;
+
+	if (event != PSY_EVENT_PROP_CHANGED || !psy || !psy->desc ||
+	    !psy->desc->name || strcmp(psy->desc->name, "usb") != 0)
+		return NOTIFY_DONE;
+
+	if (power_supply_get_property(psy, POWER_SUPPLY_PROP_ONLINE, &value))
+		return NOTIFY_DONE;
+
+	online = value.intval ? 1 : 0;
+	if (atomic_xchg(&thermal_message_usb_online, online) != online &&
+	    thermal_message_dev)
+		sysfs_notify(&thermal_message_dev->kobj, NULL, "usb_online");
+
+	return NOTIFY_OK;
+}
+
+static struct notifier_block thermal_message_psy_nb = {
+	.notifier_call = thermal_message_psy_notify,
+};
+
 #ifdef CONFIG_MI_DISP_NOTIFIER
 static atomic_t thermal_message_screen_state = ATOMIC_INIT(1);
 
@@ -1171,6 +1196,7 @@ static ssize_t charger_only_index_show(struct device *dev,
 static DEVICE_ATTR_RO(charger_only_index);
 #endif
 
+int get_charge_mode(void);
 int get_charge_mode(void)
 {
 	return atomic_read(&thermal_message_charger_temp.value);
@@ -1230,15 +1256,13 @@ static int __init thermal_message_register(void)
 		ret = device_add(dev);
 	if (ret)
 		put_device(dev);
+	if (!ret) {
+		thermal_message_dev = dev;
+		power_supply_reg_notifier(&thermal_message_psy_nb);
 #ifdef CONFIG_MI_DISP_NOTIFIER
-	else {
-		thermal_message_dev = dev;
 		mi_disp_register_client(&thermal_message_display_nb);
-	}
-#else
-	if (!ret)
-		thermal_message_dev = dev;
 #endif
+	}
 	return ret;
 }
 #endif
@@ -2213,12 +2237,12 @@ static int __init thermal_init(void)
 		goto unregister_governors;
 	}
 
+
 #ifdef CONFIG_MACH_MT6877
 	result = thermal_message_register();
 	if (result)
 		pr_warn("failed to register thermal_message: %d\n", result);
 #endif
-
 	result = register_pm_notifier(&thermal_pm_nb);
 	if (result)
 		pr_warn("Thermal: Can not register suspend notifier, return %d\n",
