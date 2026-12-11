@@ -1395,11 +1395,11 @@ static unsigned int _mt_cpufreq_get(unsigned int cpu)
 	return cpu_dvfs_get_cur_freq(p);
 }
 
-static struct freq_attr *_mt_cpufreq_attr[] = {
-	&cpufreq_freq_attr_scaling_available_freqs,
-	NULL,
-};
-
+/*
+ * 6.18 cpufreq_add_dev_interface() creates scaling_available_frequencies
+ * automatically when policy->freq_table is set; registering it again in
+ * cpufreq_driver.attr fails with -EEXIST.
+ */
 static struct cpufreq_driver _mt_cpufreq_driver = {
 #ifdef GOV_PER_POLICY
 	.flags = CPUFREQ_ASYNC_NOTIFICATION | CPUFREQ_NEED_UPDATE_LIMITS | CPUFREQ_HAVE_GOVERNOR_PER_POLICY,
@@ -1414,7 +1414,6 @@ static struct cpufreq_driver _mt_cpufreq_driver = {
 	.register_em = _mt_cpufreq_register_em,
 	.get = _mt_cpufreq_get,
 	.name = "mt-cpufreq",
-	.attr = _mt_cpufreq_attr,
 };
 
 

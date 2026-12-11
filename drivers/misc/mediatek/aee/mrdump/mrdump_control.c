@@ -18,44 +18,15 @@
 
 struct mrdump_control_block *mrdump_cblock;
 
-#if defined(CONFIG_KALLSYMS) && !defined(CONFIG_KALLSYMS_BASE_RELATIVE)
-static void mrdump_cblock_kallsyms_init(struct mrdump_ksyms_param *kparam)
-{
-	unsigned long start_addr = (unsigned long) &kallsyms_addresses;
-
-	kparam->tag[0] = 'K';
-	kparam->tag[1] = 'S';
-	kparam->tag[2] = 'Y';
-	kparam->tag[3] = 'M';
-
-	switch (sizeof(unsigned long)) {
-	case 4:
-		kparam->flag = KSYM_32;
-		break;
-	case 8:
-		kparam->flag = KSYM_64;
-		break;
-	default:
-		BUILD_BUG();
-	}
-	kparam->start_addr = __pa_symbol(start_addr);
-	kparam->size = (unsigned long)&kallsyms_token_index - start_addr + 512;
-	kparam->crc = crc32(0, (unsigned char *)start_addr, kparam->size);
-	kparam->addresses_off = (unsigned long)&kallsyms_addresses - start_addr;
-	kparam->num_syms_off = (unsigned long)&kallsyms_num_syms - start_addr;
-	kparam->names_off = (unsigned long)&kallsyms_names - start_addr;
-	kparam->markers_off = (unsigned long)&kallsyms_markers - start_addr;
-	kparam->token_table_off =
-		(unsigned long)&kallsyms_token_table - start_addr;
-	kparam->token_index_off =
-		(unsigned long)&kallsyms_token_index - start_addr;
-}
-#else
+/*
+ * Linux 6.4+ removed CONFIG_KALLSYMS_BASE_RELATIVE and kallsyms_addresses[],
+ * unconditionally using base-relative kallsyms_offsets[] instead. Keep the
+ * legacy kallsyms_addresses block disabled (matching CONFIG_KALLSYMS_BASE_RELATIVE=y
+ * on 6.6) so &kallsyms_addresses (__weak == NULL) is never dereferenced.
+ */
 static void mrdump_cblock_kallsyms_init(struct mrdump_ksyms_param *unused)
 {
 }
-
-#endif
 
 __init void mrdump_cblock_init(phys_addr_t cb_addr, phys_addr_t cb_size)
 {

@@ -2492,11 +2492,7 @@ EXPORT_SYMBOL(cmdq_event_verify);
 
 void tracing_mark_write(const char *buf)
 {
-#if IS_ENABLED(CONFIG_TRACING)
-	preempt_disable();
-	trace_puts(buf);
-	preempt_enable();
-#endif
+	(void)buf;
 }
 
 unsigned long cmdq_get_tracing_mark(void)

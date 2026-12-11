@@ -17,7 +17,7 @@
 
 #define TRACE_PUTS(p) \
 	do { \
-		trace_puts(p);; \
+		(void)(p); \
 	} while (0)
 
 void trace_tag_begin(const char *format, ...);
