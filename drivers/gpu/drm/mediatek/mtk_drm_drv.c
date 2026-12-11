@@ -3355,9 +3355,11 @@ static const struct file_operations mtk_drm_fops = {
 	.mmap = mtk_drm_gem_mmap,
 	.poll = drm_poll,
 	.read = drm_read,
+	.llseek = noop_llseek,
 #ifdef CONFIG_COMPAT
 	.compat_ioctl = mtk_drm_compat_ioctl,
 #endif
+	.fop_flags = FOP_UNSIGNED_OFFSET,
 };
 
 static struct drm_driver mtk_drm_driver = {
