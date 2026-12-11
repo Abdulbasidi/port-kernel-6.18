@@ -190,10 +190,14 @@ bool mtk_drm_is_idle(struct drm_crtc *crtc)
 void mtk_drm_idlemgr_kick(const char *source, struct drm_crtc *crtc,
 			  int need_lock)
 {
-	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
+	struct mtk_drm_crtc *mtk_crtc;
 	struct mtk_drm_idlemgr *idlemgr;
 	struct mtk_drm_idlemgr_context *idlemgr_ctx;
 
+	if (!crtc)
+		return;
+
+	mtk_crtc = to_mtk_crtc(crtc);
 	if (!mtk_crtc->idlemgr)
 		return;
 	idlemgr = mtk_crtc->idlemgr;

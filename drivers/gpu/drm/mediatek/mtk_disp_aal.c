@@ -446,7 +446,8 @@ static void disp_aal_refresh_by_kernel(void)
 
 		spin_unlock_irqrestore(&g_aal_irq_en_lock, flags);
 		/* Backlight or Kernel API latency should be smallest */
-		mtk_crtc_check_trigger(default_comp->mtk_crtc, false, true);
+		if (default_comp && default_comp->mtk_crtc)
+			mtk_crtc_check_trigger(default_comp->mtk_crtc, false, true);
 	}
 }
 
@@ -489,7 +490,8 @@ void disp_aal_notify_backlight_changed(int trans_backlight)
 	g_aal_hist.serviceFlags |= service_flags;
 	spin_unlock_irqrestore(&g_aal_hist_lock, flags);
 	// always notify aal service for LED changed
-	mtk_drm_idlemgr_kick(__func__, &default_comp->mtk_crtc->base, 1);
+	if (default_comp && default_comp->mtk_crtc)
+		mtk_drm_idlemgr_kick(__func__, &default_comp->mtk_crtc->base, 1);
 	disp_aal_refresh_by_kernel();
 }
 
