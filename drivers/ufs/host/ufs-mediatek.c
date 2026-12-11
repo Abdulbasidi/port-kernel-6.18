@@ -9,8 +9,10 @@
 #include <linux/arm-smccc.h>
 #include <linux/bitfield.h>
 #include <linux/clk.h>
+#include <linux/compat.h>
 #include <linux/delay.h>
 #include <linux/module.h>
+#include <linux/mutex.h>
 #include <linux/of.h>
 #include <linux/of_address.h>
 #include <linux/of_device.h>
@@ -19,6 +21,14 @@
 #include <linux/platform_device.h>
 #include <linux/regulator/consumer.h>
 #include <linux/reset.h>
+#include <linux/slab.h>
+#include <linux/uaccess.h>
+#include <linux/unaligned.h>
+
+#include <scsi/scsi.h>
+#include <scsi/scsi_cmnd.h>
+#include <scsi/scsi_device.h>
+#include <scsi/scsi_eh.h>
 
 #include <ufs/ufshcd.h>
 #include "ufshcd-pltfrm.h"
@@ -30,6 +40,166 @@
 
 static int  ufs_mtk_config_mcq(struct ufs_hba *hba, bool irq);
 static void _ufs_mtk_clk_scale(struct ufs_hba *hba, bool scale_up);
+
+/* Legacy Microtrust userspace submits up to three commands on a UFS fd. */
+#define UFS_MTK_IOCTL_RPMB	0x5391
+#define UFS_MTK_RPMB_FRAME_SIZE	512
+#define UFS_MTK_RPMB_WRITE	BIT(0)
+
+struct ufs_mtk_rpmb_cmd {
+	u32 flags;
+	u32 nframes;
+	void __user *frames;
+};
+
+#ifdef CONFIG_COMPAT
+struct ufs_mtk_rpmb_cmd32 {
+	u32 flags;
+	u32 nframes;
+	compat_uptr_t frames;
+};
+#endif
+
+static int ufs_mtk_rpmb_transfer(struct scsi_device *sdev, void *frames,
+				 u32 nframes, bool write)
+{
+	struct scsi_sense_hdr sshdr;
+	int resid, ret, retries = 10;
+	struct scsi_exec_args args = { .sshdr = &sshdr, .resid = &resid };
+	u32 size = nframes * UFS_MTK_RPMB_FRAME_SIZE;
+	u8 cdb[12] = { 0 };
+
+	cdb[0] = write ? SECURITY_PROTOCOL_OUT : SECURITY_PROTOCOL_IN;
+	cdb[1] = 0xec;
+	put_unaligned_be16(1, cdb + 2);
+	put_unaligned_be32(size, cdb + 6);
+
+	do {
+		memset(&sshdr, 0, sizeof(sshdr));
+		resid = 0;
+		ret = scsi_execute_cmd(sdev, cdb,
+				       write ? REQ_OP_DRV_OUT : REQ_OP_DRV_IN,
+				       frames, size, 30 * HZ, 3, &args);
+	} while (ret > 0 && scsi_sense_valid(&sshdr) &&
+		 sshdr.sense_key == UNIT_ATTENTION && --retries);
+
+	if (ret < 0)
+		return ret;
+	return ret || resid ? -EIO : 0;
+}
+
+static int ufs_mtk_ioctl(struct ufs_hba *hba, unsigned int cmd,
+			 void __user *buffer)
+{
+	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
+	struct ufs_mtk_rpmb_cmd cmds[3];
+	void *frames[3] = { NULL };
+	struct scsi_device *sdev;
+	u16 lun = (UFS_UPIU_RPMB_WLUN & ~UFS_UPIU_WLUN_ID) | SCSI_W_LUN_BASE;
+	u8 rw_size;
+	int i, ncmds = 0, ret;
+
+	if (cmd != UFS_MTK_IOCTL_RPMB)
+		return -EINVAL;
+
+	/* Keep the original block-device DAC and SELinux access checks. */
+#ifdef CONFIG_COMPAT
+	if (in_compat_syscall()) {
+		struct ufs_mtk_rpmb_cmd32 cmds32[3];
+
+		if (copy_from_user(cmds32, buffer, sizeof(cmds32)))
+			return -EFAULT;
+		for (i = 0; i < ARRAY_SIZE(cmds); i++) {
+			cmds[i].flags = cmds32[i].flags;
+			cmds[i].nframes = cmds32[i].nframes;
+			cmds[i].frames = compat_ptr(cmds32[i].frames);
+		}
+	} else {
+#endif
+		if (copy_from_user(cmds, buffer, sizeof(cmds)))
+			return -EFAULT;
+#ifdef CONFIG_COMPAT
+	}
+#endif
+
+	sdev = scsi_device_lookup(hba->host, 0, 0, lun);
+	if (!sdev)
+		return -ENODEV;
+	if (!scsi_device_online(sdev)) {
+		ret = -ENODEV;
+		goto out_put;
+	}
+	ret = scsi_autopm_get_device(sdev);
+	if (ret)
+		goto out_put;
+
+	ret = ufshcd_read_desc_param(hba, QUERY_DESC_IDN_GEOMETRY, 0,
+				     GEOMETRY_DESC_PARAM_RPMB_RW_SIZE,
+				     &rw_size, sizeof(rw_size));
+	if (ret)
+		goto out_pm;
+	if (!rw_size) {
+		ret = -EINVAL;
+		goto out_pm;
+	}
+
+	/* Validate and copy the complete request before issuing any command. */
+	for (i = 0; i < ARRAY_SIZE(cmds) && cmds[i].nframes; i++) {
+		size_t size;
+
+		if (cmds[i].nframes > rw_size) {
+			ret = -EINVAL;
+			goto out_free;
+		}
+		size = cmds[i].nframes * UFS_MTK_RPMB_FRAME_SIZE;
+		frames[i] = kzalloc(size, GFP_KERNEL);
+		if (!frames[i]) {
+			ret = -ENOMEM;
+			goto out_free;
+		}
+		if (cmds[i].flags & UFS_MTK_RPMB_WRITE) {
+			if (copy_from_user(frames[i], cmds[i].frames, size)) {
+				ret = -EFAULT;
+				goto out_free;
+			}
+		} else if (!access_ok(cmds[i].frames, size)) {
+			ret = -EFAULT;
+			goto out_free;
+		}
+		ncmds++;
+	}
+	if (!ncmds) {
+		ret = -EINVAL;
+		goto out_free;
+	}
+
+	/* Counter/result exchanges must not interleave with another caller. */
+	ret = mutex_lock_interruptible(&host->rpmb_lock);
+	if (ret)
+		goto out_free;
+	for (i = 0; i < ncmds; i++) {
+		bool write = cmds[i].flags & UFS_MTK_RPMB_WRITE;
+
+		ret = ufs_mtk_rpmb_transfer(sdev, frames[i], cmds[i].nframes,
+					   write);
+		if (ret)
+			break;
+		if (!write && copy_to_user(cmds[i].frames, frames[i],
+					   cmds[i].nframes * UFS_MTK_RPMB_FRAME_SIZE)) {
+			ret = -EFAULT;
+			break;
+		}
+	}
+	mutex_unlock(&host->rpmb_lock);
+out_free:
+	for (i = 0; i < ARRAY_SIZE(frames); i++)
+		kfree_sensitive(frames[i]);
+out_pm:
+	scsi_autopm_put_device(sdev);
+out_put:
+	scsi_device_put(sdev);
+	return ret;
+}
 
 #define CREATE_TRACE_POINTS
 #include "ufs-mediatek-trace.h"
@@ -1220,6 +1390,7 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 	}
 
 	host->hba = hba;
+	mutex_init(&host->rpmb_lock);
 	ufshcd_set_variant(hba, host);
 
 	id = of_match_device(ufs_mtk_of_match, dev);
@@ -2239,6 +2410,7 @@ static const struct ufs_hba_variant_ops ufs_hba_mtk_vops = {
 	.name                = "mediatek.ufshci",
 	.max_num_rtt         = MTK_MAX_NUM_RTT,
 	.init                = ufs_mtk_init,
+	.ioctl               = ufs_mtk_ioctl,
 	.get_ufs_hci_version = ufs_mtk_get_ufs_hci_version,
 	.setup_clocks        = ufs_mtk_setup_clocks,
 	.hce_enable_notify   = ufs_mtk_hce_enable_notify,

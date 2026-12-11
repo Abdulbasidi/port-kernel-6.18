@@ -169,6 +169,7 @@ struct ufs_mtk_mcq_intr_info {
 };
 
 struct ufs_mtk_host {
+	struct mutex rpmb_lock;
 	struct phy *mphy;
 	struct regulator *reg_va09;
 	struct reset_control *hci_reset;
