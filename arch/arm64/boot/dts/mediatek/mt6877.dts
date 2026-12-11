@@ -4323,8 +4323,6 @@
 			<&iommu0 M4U_PORT_L13_CAM_CAMSV4>,
 			<&iommu0 M4U_PORT_L13_CAM_CAMSV5>,
 			<&iommu0 M4U_PORT_L13_CAM_CAMSV6>,
-			<&iommu0 M4U_PORT_L13_CAM_CCUI>,
-			<&iommu0 M4U_PORT_L13_CAM_CCUO>,
 			<&iommu0 M4U_PORT_L13_CAM_FAKE>,
 			<&iommu0 M4U_PORT_L13_CAM_PADI0>,
 			<&iommu0 M4U_PORT_L13_CAM_PADI1>,
@@ -4338,8 +4336,6 @@
 			<&iommu0 M4U_PORT_L14_CAM_RESERVE2>,
 			<&iommu0 M4U_PORT_L14_CAM_RESERVE3>,
 			<&iommu0 M4U_PORT_L14_CAM_RESERVE4>,
-			<&iommu0 M4U_PORT_L14_CAM_CCUI>,
-			<&iommu0 M4U_PORT_L14_CAM_CCUO>,
 			<&iommu0 M4U_PORT_L14_CAMSV7>,
 			<&iommu0 M4U_PORT_L14_CAMSV8>,
 			<&iommu0 M4U_PORT_L14_CAMSV9>,
@@ -4493,8 +4489,7 @@
 		compatible = "mediatek,mt-pseudo_m4u-port";
 		mediatek,larbid = <CCU0_PSEUDO_LARBID>;
 		iommus = <&iommu0 M4U_PORT_L13_CAM_CCUI>,
-			<&iommu0 M4U_PORT_L13_CAM_CCUO>,
-			<&iommu0 M4U_PORT_L22_CCU0>;
+			<&iommu0 M4U_PORT_L13_CAM_CCUO>;
 	};
 
 	ccu: ccu@1a101000 {
@@ -4538,8 +4533,7 @@
 		compatible = "mediatek,mt-pseudo_m4u-port";
 		mediatek,larbid = <CCU1_PSEUDO_LARBID>;
 		iommus = <&iommu0 M4U_PORT_L14_CAM_CCUI>,
-			<&iommu0 M4U_PORT_L14_CAM_CCUO>,
-			<&iommu0 M4U_PORT_L23_CCU1>;
+			<&iommu0 M4U_PORT_L14_CAM_CCUO>;
 	};
 
 	pseudo_m4u-misc {
