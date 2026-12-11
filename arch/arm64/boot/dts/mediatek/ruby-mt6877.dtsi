@@ -539,6 +539,7 @@
 	ffc_high_tbat = <480>;
 	ffc_medium_tbat = <350>;
 	ffc_high_soc = <95>;
+	sic_support;
 
 	step_jeita_tuple_count = <6>;
 	step_fallback_hyst = <25>;
