@@ -4335,7 +4335,7 @@ static int mt6360_charger_get_online(struct mt6360_chg_info *mci, int *val)
 			return ret;
 		}
 	}
-	dev_info(mci->dev, "%s: online = %d\n", __func__, *val);
+	dev_dbg(mci->dev, "%s: online = %d\n", __func__, *val);
 	return 0;
 }
 

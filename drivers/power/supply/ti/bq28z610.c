@@ -222,13 +222,13 @@ do {								\
 #define fg_info(fmt, ...)					\
 do {								\
 	if (log_level >= 1)					\
-			printk(KERN_ERR "" fmt, ##__VA_ARGS__);	\
+			printk(KERN_DEBUG "" fmt, ##__VA_ARGS__);	\
 } while (0)
 
 #define fg_dbg(fmt, ...)					\
 do {								\
 	if (log_level >= 2)					\
-			printk(KERN_ERR "" fmt, ##__VA_ARGS__);	\
+			printk(KERN_DEBUG "" fmt, ##__VA_ARGS__);	\
 } while (0)
 
 static int __fg_write_byte(struct i2c_client *client, u8 reg, u8 val)
@@ -484,12 +484,12 @@ static int fg_read_status(struct bq_fg_chip *bq)
 static int fg_read_rsoc(struct bq_fg_chip *bq)
 {
 	u16 soc = 0;
-	static u16 s_soc = 0;
+	static int s_soc = -1;
 	bool retry = false;
 	int ret = 0;
 
 	if (bq->rw_lock)
-		return s_soc ? s_soc : 50;
+		return (s_soc >= 0) ? s_soc : 50;
 
 retry:
 	ret = fg_read_word(bq, bq->regs[BQ_FG_REG_SOC], &soc);
@@ -500,7 +500,7 @@ retry:
 			goto retry;
 		} else {
 			fg_err("%s failed to read RSOC\n", bq->log_tag);
-			soc = (s_soc ? s_soc : 50);
+			soc = (s_soc >= 0) ? s_soc : 50;
 			if (bq->i2c_error_count < 10)
 				bq->i2c_error_count++;
 		}
@@ -700,12 +700,12 @@ retry:
 static int fg_read_fcc(struct bq_fg_chip *bq)
 {
 	u16 fcc = 0;
-	static u16 s_fcc = 0;
+	static int s_fcc = -1;
 	bool retry = false;
 	int ret = 0;
 
 	if (bq->rw_lock)
-		return s_fcc;
+		return (s_fcc > 0) ? s_fcc : ((product_name == RUBYPLUS) ? 4500 : 5160);
 
 retry:
 	ret = fg_read_word(bq, bq->regs[BQ_FG_REG_FCC], &fcc);
@@ -716,7 +716,7 @@ retry:
 			goto retry;
 		} else {
 			fg_err("%s failed to read FCC\n", bq->log_tag);
-			fcc = (product_name == RUBYPLUS) ? 4500 : 5160;
+			fcc = (s_fcc > 0) ? s_fcc : ((product_name == RUBYPLUS) ? 4500 : 5160);
 			if (bq->i2c_error_count < 10)
 				bq->i2c_error_count++;
 		}
@@ -732,12 +732,12 @@ retry:
 static int fg_read_rm(struct bq_fg_chip *bq)
 {
 	u16 rm = 0;
-	static u16 s_rm = 0;
+	static int s_rm = -1;
 	bool retry = false;
 	int ret = 0;
 
 	if (bq->rw_lock)
-		return s_rm;
+		return (s_rm >= 0) ? s_rm : 0;
 
 retry:
 	ret = fg_read_word(bq, bq->regs[BQ_FG_REG_RM], &rm);
@@ -748,7 +748,7 @@ retry:
 			goto retry;
 		} else {
 			fg_err("%s failed to read RM\n", bq->log_tag);
-			rm = (product_name == RUBYPLUS) ? 2250 : 2580;
+			rm = (s_rm >= 0) ? s_rm : ((product_name == RUBYPLUS) ? 2250 : 2580);
 			if (bq->i2c_error_count < 10)
 				bq->i2c_error_count++;
 		}
@@ -927,6 +927,9 @@ static int fg_get_raw_soc(struct bq_fg_chip *bq)
 
 	bq->rm = fg_read_rm(bq);
 	bq->fcc = fg_read_fcc(bq);
+
+	if (bq->fcc <= 0)
+		return (bq->raw_soc >= 0) ? bq->raw_soc : 0;
 
 	raw_soc = bq->rm * 10000 / bq->fcc;
 
@@ -1544,7 +1547,7 @@ static void fg_update_status(struct bq_fg_chip *bq)
 		bq->ui_soc = bq_battery_soc_smooth_tracking_sencond(bq, bq->raw_soc, bq->rsoc, temp_soc);
 
 out:
-		fg_info("%s [FG_STATUS] [UISOC RSOC RAWSOC TEMP_SOC SOH] = [%d %d %d %d %d], [VBAT CELL0 CELL1 IBAT TBAT FC FAST_MODE CYCLE_COUNT] = [%d %d %d %d %d %d %d %d]\n", bq->log_tag,
+		fg_dbg("%s [FG_STATUS] [UISOC RSOC RAWSOC TEMP_SOC SOH] = [%d %d %d %d %d], [VBAT CELL0 CELL1 IBAT TBAT FC FAST_MODE CYCLE_COUNT] = [%d %d %d %d %d %d %d %d]\n", bq->log_tag,
 			bq->ui_soc, bq->rsoc, bq->raw_soc, temp_soc, bq->soh, bq->vbat, bq->cell_voltage[0], bq->cell_voltage[1], bq->ibat, bq->tbat, bq->batt_fc, bq->fast_chg, bq->cycle_count);
 
 		if (bq->batt_psy && (last_soc != bq->ui_soc || last_temp != bq->tbat || bq->ui_soc == 0 || bq->rsoc == 0)) {
