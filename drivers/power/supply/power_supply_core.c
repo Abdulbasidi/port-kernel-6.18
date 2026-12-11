@@ -168,6 +168,8 @@ void power_supply_changed(struct power_supply *psy)
 }
 EXPORT_SYMBOL_GPL(power_supply_changed);
 
+static void psy_register_cooler(struct power_supply *psy);
+
 /*
  * Notify that power supply was registered after parent finished the probing.
  *
@@ -191,6 +193,7 @@ static void power_supply_deferred_register_work(struct work_struct *work)
 		}
 	}
 
+	psy_register_cooler(psy);
 	power_supply_changed(psy);
 
 	if (psy->dev.parent)
@@ -1782,6 +1785,86 @@ static void psy_unregister_thermal(struct power_supply *psy)
 	thermal_zone_device_unregister(psy->tzd);
 }
 
+static int ps_get_max_charge_cntl_limit(struct thermal_cooling_device *tcd,
+					unsigned long *state)
+{
+	struct power_supply *psy = tcd->devdata;
+	union power_supply_propval val;
+	int ret;
+
+	ret = power_supply_get_property(psy,
+			POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX, &val);
+	if (ret)
+		return ret;
+
+	*state = val.intval;
+	return 0;
+}
+
+static int ps_get_cur_charge_cntl_limit(struct thermal_cooling_device *tcd,
+					unsigned long *state)
+{
+	struct power_supply *psy = tcd->devdata;
+	union power_supply_propval val;
+	int ret;
+
+	ret = power_supply_get_property(psy,
+			POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT, &val);
+	if (ret)
+		return ret;
+
+	*state = val.intval;
+	return 0;
+}
+
+static int ps_set_cur_charge_cntl_limit(struct thermal_cooling_device *tcd,
+					unsigned long state)
+{
+	struct power_supply *psy = tcd->devdata;
+	union power_supply_propval val = { .intval = state };
+
+	return power_supply_set_property(psy,
+			POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT, &val);
+}
+
+static const struct thermal_cooling_device_ops psy_tcd_ops = {
+	.get_max_state = ps_get_max_charge_cntl_limit,
+	.get_cur_state = ps_get_cur_charge_cntl_limit,
+	.set_cur_state = ps_set_cur_charge_cntl_limit,
+};
+
+static void psy_register_cooler(struct power_supply *psy)
+{
+	if (psy->tcd || psy->removing)
+		return;
+
+	/* Register cooling device if psy supports charge control limits */
+	if (psy_desc_has_property(psy->desc,
+				  POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT) &&
+	    psy_desc_has_property(psy->desc,
+				  POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX)) {
+		struct thermal_cooling_device *tcd;
+
+		tcd = thermal_cooling_device_register(psy->desc->name,
+						      psy, &psy_tcd_ops);
+		if (IS_ERR(tcd)) {
+			dev_warn(&psy->dev,
+				 "failed to register thermal cooling device: %ld\n",
+				 PTR_ERR(tcd));
+			return;
+		}
+		psy->tcd = tcd;
+	}
+}
+
+static void psy_unregister_cooler(struct power_supply *psy)
+{
+	if (IS_ERR_OR_NULL(psy->tcd))
+		return;
+	thermal_cooling_device_unregister(psy->tcd);
+	psy->tcd = NULL;
+}
+
 #else
 static int psy_register_thermal(struct power_supply *psy)
 {
@@ -1789,6 +1872,14 @@ static int psy_register_thermal(struct power_supply *psy)
 }
 
 static void psy_unregister_thermal(struct power_supply *psy)
+{
+}
+
+static void psy_register_cooler(struct power_supply *psy)
+{
+}
+
+static void psy_unregister_cooler(struct power_supply *psy)
 {
 }
 #endif
@@ -1995,6 +2086,7 @@ void power_supply_unregister(struct power_supply *psy)
 	sysfs_remove_link(&psy->dev.kobj, "powers");
 	power_supply_remove_hwmon_sysfs(psy);
 	power_supply_remove_triggers(psy);
+	psy_unregister_cooler(psy);
 	psy_unregister_thermal(psy);
 	device_init_wakeup(&psy->dev, false);
 	device_unregister(&psy->dev);
