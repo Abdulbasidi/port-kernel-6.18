@@ -265,7 +265,9 @@ int mtk_spk_update_info(struct snd_soc_card *card,
 
 	if (mtk_spk_type != MTK_SPK_NOT_SMARTPA) {
 		dai_link = &card->dai_link[i2s_out_dai_link_idx];
-		if (dai_link->num_codecs && dai_link->codecs) {
+		if (dai_link->num_codecs && dai_link->codecs &&
+		    dai_link->codecs[0].name &&
+		    strcmp(dai_link->codecs[0].name, "snd-soc-dummy") == 0) {
 			dai_link->codecs[0].name = NULL;
 			dai_link->codecs[0].dai_name = NULL;
 		}
@@ -273,7 +275,9 @@ int mtk_spk_update_info(struct snd_soc_card *card,
 			dai_link->ops = i2s_ops;
 
 		dai_link = &card->dai_link[i2s_in_dai_link_idx];
-		if (dai_link->num_codecs && dai_link->codecs) {
+		if (dai_link->num_codecs && dai_link->codecs &&
+		    dai_link->codecs[0].name &&
+		    strcmp(dai_link->codecs[0].name, "snd-soc-dummy") == 0) {
 			dai_link->codecs[0].name = NULL;
 			dai_link->codecs[0].dai_name = NULL;
 		}
