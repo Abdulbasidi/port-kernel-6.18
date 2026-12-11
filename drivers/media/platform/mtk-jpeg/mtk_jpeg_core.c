@@ -355,6 +355,28 @@ static void mtk_jpeg_remove_bw_request(struct mtk_jpeg_dev *jpeg)
 }
 
 
+static const struct v4l2_ctrl_config mtk_jpeg_ctrl_enable_exif = {
+	.ops = &mtk_jpeg_ctrl_ops,
+	.id = V4L2_CID_JPEG_ENABLE_EXIF,
+	.name = "Enable EXIF",
+	.type = V4L2_CTRL_TYPE_BOOLEAN,
+	.min = 0,
+	.max = 1,
+	.step = 1,
+	.def = 0,
+};
+
+static const struct v4l2_ctrl_config mtk_jpeg_ctrl_dst_offset = {
+	.ops = &mtk_jpeg_ctrl_ops,
+	.id = V4L2_CID_JPEG_DST_OFFSET,
+	.name = "Destination Offset",
+	.type = V4L2_CTRL_TYPE_INTEGER,
+	.min = 0,
+	.max = 0x0FFFFFF0,
+	.step = 1,
+	.def = 0,
+};
+
 static int mtk_jpeg_ctrls_setup(struct mtk_jpeg_ctx *ctx)
 {
 	const struct v4l2_ctrl_ops *ops = &mtk_jpeg_ctrl_ops;
@@ -376,15 +398,13 @@ static int mtk_jpeg_ctrls_setup(struct mtk_jpeg_ctx *ctx)
 		handler->error);
 		return handler->error;
 	}
-	v4l2_ctrl_new_std(handler, ops, V4L2_CID_JPEG_ENABLE_EXIF,
-			0, 1, 1, 0);
+	v4l2_ctrl_new_custom(handler, &mtk_jpeg_ctrl_enable_exif, NULL);
 	if (handler->error) {
-		v4l2_err(&jpeg->v4l2_dev, "V4L2_CID_JPEG_ACTIVE_MARKER Init control handler fail %d\n",
+		v4l2_err(&jpeg->v4l2_dev, "V4L2_CID_JPEG_ENABLE_EXIF Init control handler fail %d\n",
 				handler->error);
 		return handler->error;
 	}
-	v4l2_ctrl_new_std(handler, ops, V4L2_CID_JPEG_DST_OFFSET,
-			0, 0x0FFFFFF0, 1, 0);
+	v4l2_ctrl_new_custom(handler, &mtk_jpeg_ctrl_dst_offset, NULL);
 	if (handler->error) {
 		v4l2_err(&jpeg->v4l2_dev, "V4L2_CID_JPEG_DST_OFFSET Init control handler fail %d\n",
 				handler->error);
