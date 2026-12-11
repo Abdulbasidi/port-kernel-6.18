@@ -87,6 +87,9 @@ int seninf_dfs_ctrl(struct seninf_dfs_ctx *ctx,
 		unsigned long freq, volt;
 		struct dev_pm_opp *opp;
 
+		if (!ctx->cnt)
+			return 0;
+
 		freq = *(unsigned int *)pbuff;
 		freq = freq * 1000000; /*MHz->Hz*/
 		opp = dev_pm_opp_find_freq_ceil(ctx->dev, &freq);

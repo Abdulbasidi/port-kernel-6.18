@@ -2798,9 +2798,10 @@ static void ISP_EnableClock(enum ISP_DEV_NODE_ENUM module, bool En)
 		spin_unlock(&(IspInfo.SpinLockClock));
 		Prepare_Enable_ccf_clock(module); /* !!cannot be used in spinlock!! */
 		if (G_u4EnableClockCount[module] == 1) {
-			enable_irq(isp_devs[module].irq);
-			LOG_INF(
-				"enable_irq cam %d\n", module);
+			if (isp_devs[module].irq > 0) {
+				enable_irq(isp_devs[module].irq);
+				LOG_INF("enable_irq cam %d\n", module);
+			}
 		}
 #endif
 	} else { /* Disable clock. */
@@ -2838,9 +2839,10 @@ static void ISP_EnableClock(enum ISP_DEV_NODE_ENUM module, bool En)
 		spin_unlock(&(IspInfo.SpinLockClock));
 		/* !!cannot be used in spinlock!! */
 		if (G_u4EnableClockCount[module] == 0) {
-			disable_irq(isp_devs[module].irq);
-			LOG_INF(
-				"disable_irq cam %d\n", module);
+			if (isp_devs[module].irq > 0) {
+				disable_irq(isp_devs[module].irq);
+				LOG_INF("disable_irq cam %d\n", module);
+			}
 		}
 		Disable_Unprepare_ccf_clock(module);
 #endif
@@ -7363,9 +7365,12 @@ static void ISP_remove(struct platform_device *pDev)
 	ISP_UnregCharDev();
 
 	/* Release IRQ */
-	disable_irq(IspInfo.IrqNum);
-	IrqNum = platform_get_irq(pDev, 0);
-	free_irq(IrqNum, NULL);
+	if (IspInfo.IrqNum > 0) {
+		disable_irq(IspInfo.IrqNum);
+		IrqNum = platform_get_irq(pDev, 0);
+		if (IrqNum > 0)
+			free_irq(IrqNum, NULL);
+	}
 
 	/*  */
 	device_destroy(pIspClass, IspDevNo);
