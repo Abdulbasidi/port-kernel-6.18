@@ -1543,12 +1543,39 @@ static int mtk_jpeg_queue_init(void *priv, struct vb2_queue *src_vq,
 	return ret;
 }
 
+static int mtk_jpeg_larb_get(struct mtk_jpeg_dev *jpeg, unsigned int coreid)
+{
+	int ret = 0;
+
+	smi_bus_prepare_enable(jpeg->larb_id[coreid], "JPEG");
+#if IS_ENABLED(CONFIG_MTK_SMI) && !IS_ENABLED(CONFIG_MTK_SMI_EXT)
+	if (jpeg->larb[coreid]) {
+		ret = mtk_smi_larb_get(jpeg->larb[coreid]);
+		if (ret)
+			pr_err("%s: mtk_smi_larb_get core %u failed (%d)\n",
+			       __func__, coreid, ret);
+	}
+#endif
+	return ret;
+}
+
+static void mtk_jpeg_larb_put(struct mtk_jpeg_dev *jpeg, unsigned int coreid)
+{
+#if IS_ENABLED(CONFIG_MTK_SMI) && !IS_ENABLED(CONFIG_MTK_SMI_EXT)
+	if (jpeg->larb[coreid])
+		mtk_smi_larb_put(jpeg->larb[coreid]);
+#endif
+	smi_bus_disable_unprepare(jpeg->larb_id[coreid], "JPEG");
+}
+
 static void mtk_jpeg_clk_on(struct mtk_jpeg_dev *jpeg)
 {
 	int ret;
 
 	pr_info("%s", __func__);
-	smi_bus_prepare_enable(jpeg->larb_id[0], "JPEG");
+	ret = mtk_jpeg_larb_get(jpeg, 0);
+	if (ret)
+		return;
 
 	if (jpeg->mode == MTK_JPEG_DEC) {
 		ret = clk_prepare_enable(jpeg->clk_jpeg_smi);
@@ -1576,10 +1603,10 @@ static void mtk_jpeg_clk_off(struct mtk_jpeg_dev *jpeg)
 		clk_disable_unprepare(jpeg->clk_jpeg_smi);
 
 
-	smi_bus_disable_unprepare(jpeg->larb_id[0], "JPEG");
+	mtk_jpeg_larb_put(jpeg, 0);
 }
 
-static void mtk_jpeg_clk_on_ctx(struct mtk_jpeg_ctx *ctx)
+static int mtk_jpeg_clk_on_ctx(struct mtk_jpeg_ctx *ctx)
 {
 	int ret;
 #if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_PSEUDO_M4U)
@@ -1591,7 +1618,9 @@ static void mtk_jpeg_clk_on_ctx(struct mtk_jpeg_ctx *ctx)
 
 	pr_info("%s +", __func__);
 
-	smi_bus_prepare_enable(jpeg->larb_id[ctx->coreid], "JPEG");
+	ret = mtk_jpeg_larb_get(jpeg, ctx->coreid);
+	if (ret)
+		return ret;
 
 	if (jpeg->mode == MTK_JPEG_DEC) {
 		ret = clk_prepare_enable(jpeg->clk_jpeg_smi);
@@ -1634,6 +1663,7 @@ static void mtk_jpeg_clk_on_ctx(struct mtk_jpeg_ctx *ctx)
 	enable_irq(jpeg->irq[ctx->coreid]);
 
 	pr_info("%s -", __func__);
+	return 0;
 }
 
 
@@ -1651,22 +1681,26 @@ static void mtk_jpeg_clk_off_ctx(struct mtk_jpeg_ctx *ctx)
 		clk_disable_unprepare(jpeg->clk_jpeg_smi);
 
 
-	smi_bus_disable_unprepare(jpeg->larb_id[ctx->coreid], "JPEG");
+	mtk_jpeg_larb_put(jpeg, ctx->coreid);
 
 	pr_info("%s  -", __func__);
 }
 
 
-static void mtk_jpeg_clk_prepare(struct mtk_jpeg_ctx *ctx)
+static int mtk_jpeg_clk_prepare(struct mtk_jpeg_ctx *ctx)
 {
 	struct mtk_jpeg_dev *jpeg = ctx->jpeg;
+	int ret;
 
-	mtk_jpeg_clk_on_ctx(ctx);
+	ret = mtk_jpeg_clk_on_ctx(ctx);
+	if (ret)
+		return ret;
 	if (jpeg->mode == MTK_JPEG_ENC)
 		mtk_jpeg_enc_reset(jpeg->reg_base[ctx->coreid]);
 	else
 		mtk_jpeg_dec_reset(jpeg->reg_base[0]);
 
+	return 0;
 }
 
 static void mtk_jpeg_clk_unprepaer(struct mtk_jpeg_ctx *ctx)
@@ -1880,7 +1914,12 @@ static int mtk_jpeg_open(struct file *file)
 	}
 
 	mtk_jpeg_set_default_params(ctx);
-	mtk_jpeg_clk_prepare(ctx);
+	ret = mtk_jpeg_clk_prepare(ctx);
+	if (ret) {
+		v4l2_m2m_ctx_release(ctx->fh.m2m_ctx);
+		jpeg->isused[ctx->coreid] = 0;
+		goto error;
+	}
 
 	mtk_jpeg_start_dvfs();
 
@@ -1955,13 +1994,13 @@ static int mtk_jpeg_clk_init(struct mtk_jpeg_dev *jpeg)
 		return -EINVAL;
 
 	ret = of_property_read_u32(pdev->dev.of_node, "mediatek,smi-id", &id);
+	of_node_put(node);
 	if (ret)
 		return -EINVAL;
 
 	pr_info("jpeg_clk_init id %d\n", id);
 	jpeg->larb_id[0] = id;
 
-	of_node_put(node);
 	jpeg->larb[0] = &pdev->dev;
 
 	if (jpeg->mode == MTK_JPEG_ENC) {
