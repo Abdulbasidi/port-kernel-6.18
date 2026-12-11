@@ -481,6 +481,15 @@ static int battery_get_property(struct power_supply *psy,
 	struct battery_data *data =
 		container_of(psy->desc, struct battery_data, psd);
 
+	if (psp == POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT) {
+		val->intval = charger_manager_get_thermal_level();
+		return 0;
+	}
+	if (psp == POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX) {
+		val->intval = charger_manager_get_max_thermal_level();
+		return 0;
+	}
+
 	if (!data->USE_TI_GAUGE) {
 		bm_err("ti gauge not enable, can't get battery psy props!\n");
 		return -EPERM;
@@ -489,7 +498,7 @@ static int battery_get_property(struct power_supply *psy,
 	if (!data->ti_bms_psy) {
 		data->ti_bms_psy = power_supply_get_by_name("bms");
 		if (!data->ti_bms_psy) {
-			pr_err("ti bms_psy not ready, can't get battery psy props!\n");
+			pr_debug_ratelimited("ti bms_psy not ready, can't get battery psy props!\n");
 			return -ENODATA;
 		}
 	}
@@ -1853,7 +1862,7 @@ int force_get_tbat(bool update)
 	if (!battery_main.ti_bms_psy) {
 		battery_main.ti_bms_psy = power_supply_get_by_name("bms");
 		if (!battery_main.ti_bms_psy) {
-			pr_err("ti bms_psy not ready, can't get battery psy props!\n");
+			pr_debug_ratelimited("ti bms_psy not ready, can't get battery psy props!\n");
 			gm.tbat_precise = 250;
 			return 25;
 		}
@@ -4555,6 +4564,8 @@ static int __init battery_probe(struct platform_device *dev)
 
 	/* Power supply class */
 #if !defined(CONFIG_MTK_DISABLE_GAUGE)
+	battery_main.USE_TI_GAUGE = of_property_read_bool(np, "use-ti-gauge");
+	battery_main.ti_bms_psy = power_supply_get_by_name("bms");
 	battery_main.psy =
 		power_supply_register(
 			&(dev->dev), &battery_main.psd, NULL);
@@ -4563,8 +4574,6 @@ static int __init battery_probe(struct platform_device *dev)
 		ret = PTR_ERR(battery_main.psy);
 		return ret;
 	}
-	battery_main.USE_TI_GAUGE = of_property_read_bool(np, "use-ti-gauge");
-	battery_main.ti_bms_psy = power_supply_get_by_name("bms");
 	bm_err("[BAT_probe] power_supply_register Battery Success !!\n");
 #endif
 	ret = device_create_file(&(dev->dev), &dev_attr_Battery_Temperature);
