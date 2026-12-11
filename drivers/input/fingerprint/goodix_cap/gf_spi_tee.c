@@ -2562,6 +2562,7 @@ err_alloc:
 	mutex_destroy(&gf_dev->release_lock);
 	mutex_destroy(&gf_dev->power_lock);
 	spi_set_drvdata(spi, NULL);
+	spi->controller_data = NULL;
 	gf_dev->spi = NULL;
 	kfree(gf_dev);
 	gf_dev = NULL;
@@ -2635,6 +2636,7 @@ static void gf_remove(struct spi_device *spi)
 
 	spin_lock_irq(&gf_dev->spi_lock);
 	spi_set_drvdata(spi, NULL);
+	spi->controller_data = NULL;
 	gf_dev->spi = NULL;
 	spin_unlock_irq(&gf_dev->spi_lock);
 

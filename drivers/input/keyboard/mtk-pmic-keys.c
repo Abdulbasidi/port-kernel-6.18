@@ -367,13 +367,21 @@ static int mtk_pmic_keys_probe(struct platform_device *pdev)
 		keys->keys[index].regs = &mtk_pmic_regs->keys_regs[index];
 
 		keys->keys[index].irq =
-			platform_get_irq_byname(pdev, irqnames[index]);
+			platform_get_irq_byname_optional(pdev, irqnames[index]);
+		if (keys->keys[index].irq == -ENXIO ||
+		    keys->keys[index].irq == -EINVAL)
+			keys->keys[index].irq = platform_get_irq(pdev, index);
 		if (keys->keys[index].irq < 0)
 			return keys->keys[index].irq;
 
 		if (mtk_pmic_regs->key_release_irq) {
-			keys->keys[index].irq_r = platform_get_irq_byname(pdev,
-									  irqnames_r[index]);
+			keys->keys[index].irq_r = platform_get_irq_byname_optional(pdev,
+										   irqnames_r[index]);
+			if (keys->keys[index].irq_r == -ENXIO ||
+			    keys->keys[index].irq_r == -EINVAL)
+				keys->keys[index].irq_r =
+					platform_get_irq(pdev,
+							 index + MTK_PMIC_MAX_KEY_COUNT);
 
 			if (keys->keys[index].irq_r < 0)
 				return keys->keys[index].irq_r;
