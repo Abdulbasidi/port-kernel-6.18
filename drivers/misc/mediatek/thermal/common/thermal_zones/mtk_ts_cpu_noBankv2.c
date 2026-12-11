@@ -456,6 +456,10 @@ int mtk_gpufreq_register(struct mt_gpufreq_power_table_info *freqs, int num)
 		Num_of_GPU_OPP = num;
 	}
 
+#ifdef CONFIG_MACH_MT6877
+	mtk_cooler_gpu_update_max_state();
+#endif
+
 	return 0;
 }
 EXPORT_SYMBOL(mtk_gpufreq_register);

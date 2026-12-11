@@ -39,7 +39,10 @@ static unsigned int g_gpu_level;
 static int mtk_cl_gpu_get_max_state
 (struct thermal_cooling_device *cdev, unsigned long *state)
 {
-	*state = Num_of_GPU_OPP - gpu_max_opp - 1;
+	if (Num_of_GPU_OPP > gpu_max_opp)
+		*state = Num_of_GPU_OPP - gpu_max_opp - 1;
+	else
+		*state = 0;
 	return 0;
 }
 
@@ -53,8 +56,8 @@ static int mtk_cl_gpu_get_max_state
 static int mtk_cl_gpu_set_cur_state
 (struct thermal_cooling_device *cdev, unsigned long state)
 {
-	if (mtk_gpu_power != NULL && state >= 0 &&
-		state < Num_of_GPU_OPP - gpu_max_opp) {
+	if (mtk_gpu_power != NULL && Num_of_GPU_OPP > gpu_max_opp &&
+		state < (unsigned long)(Num_of_GPU_OPP - gpu_max_opp)) {
 		g_gpu_level = state;
 		if (g_gpu_level == 0)
 			mtk_cooler_gpu_dprintk("%d\n", g_gpu_level);
@@ -79,31 +82,19 @@ static int mtk_cl_gpu_set_cur_state
 	return 0;
 }
 
-static int mtk_cl_gpu_get_available
-(struct thermal_cooling_device *cdev, char *available)
-{
-	int i  = 0, len = 0;
-
-	if (mtk_gpu_power != NULL) {
-		for (i = 0; i < Num_of_GPU_OPP - gpu_max_opp; i++){
-			len += snprintf(available+len, 256, "%d %u %u\n", i, mtk_gpu_power[i + gpu_max_opp].gpufreq_khz, mtk_gpu_power[i+gpu_max_opp].gpufreq_power);
-			mtk_cooler_gpu_dprintk("len=%d\n",len);
-			mtk_cooler_gpu_dprintk("%u %u\n",mtk_gpu_power[i + gpu_max_opp].gpufreq_khz, mtk_gpu_power[i + gpu_max_opp].gpufreq_power);
-		}
-	} else
-		mtk_cooler_gpu_dprintk("%s: not gpu_power table\n", __func__);
-	
-	return 0;
-}
-
 
 /* bind fan callbacks to fan device */
 static struct thermal_cooling_device_ops mtk_cl_gpu_ops = {
 	.get_max_state = mtk_cl_gpu_get_max_state,
 	.get_cur_state = mtk_cl_gpu_get_cur_state,
 	.set_cur_state = mtk_cl_gpu_set_cur_state,
-	.get_available = mtk_cl_gpu_get_available,
 };
+
+void mtk_cooler_gpu_update_max_state(void)
+{
+	if (!IS_ERR_OR_NULL(cl_gpu_dev))
+		thermal_cooling_device_update(cl_gpu_dev);
+}
 
 static int mtk_cooler_gpu_register_ltf(void)
 {
