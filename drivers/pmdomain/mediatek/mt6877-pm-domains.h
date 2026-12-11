@@ -19,6 +19,7 @@ static const struct scpsys_domain_data scpsys_domain_data_mt6877_camera[] = {
 		.ctl_offs = 0x0e5c,
 		.sram_pdn_bits = BIT(8),
 		.sram_pdn_ack_bits = BIT(12),
+		.caps = MTK_SCPD_STRICT_BUS_PROTECTION,
 		.bp_cfg = {
 			BUS_PROT_WR_IGN(INFRA, MT6877_CAM_PROT_STEP1_1_MASK,
 					0x02d4, 0x02d8, 0x02ec),
