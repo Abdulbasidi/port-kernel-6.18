@@ -99,6 +99,9 @@ static void usbpd_mi_vdm_received_cb(struct tcp_ny_uvdm uvdm);
 
 static bool check_usb_psy(void)
 {
+	if (!pinfo)
+		return false;
+
 	if (!pinfo->usb_psy)
 		pinfo->usb_psy = power_supply_get_by_name("usb");
 
@@ -3676,7 +3679,8 @@ void notify_adapter_event(enum adapter_type type, enum adapter_event evt,
 			mutex_lock(&pinfo->charger_pd_lock);
 			chr_err("PD Notify Detach\n");
 			pinfo->pd_type = MTK_PD_CONNECT_NONE;
-			pinfo->pd_adapter->vdm_data.current_auth = 0;
+			if (pinfo->pd_adapter)
+				pinfo->pd_adapter->vdm_data.current_auth = 0;
 			mutex_unlock(&pinfo->charger_pd_lock);
 			charger_dev_update_chgtype(pinfo->chg2_dev, XMUSB350_TYPE_UNKNOW);
 			charger_dev_cp_reset_check(pinfo->cp_master);
@@ -4391,6 +4395,9 @@ static void usbpd_mi_vdm_received_cb(struct tcp_ny_uvdm uvdm)
 {
 	int i, cmd;
 
+	if (!pinfo || !pinfo->pd_adapter)
+		return;
+
 	if (uvdm.uvdm_svid != USB_PD_MI_SVID) {
 		pr_info("SVID don't match XIAOMI: %x\n", uvdm.uvdm_svid);
 		return;
@@ -4552,7 +4559,6 @@ static int mtk_charger_probe(struct platform_device *pdev)
 		return -EPROBE_DEFER;
 	}
 
-	pinfo = info;
 	platform_set_drvdata(pdev, info);
 
 	mutex_init(&info->charger_lock);
@@ -4592,6 +4598,19 @@ static int mtk_charger_probe(struct platform_device *pdev)
 
 	mtk_charger_init_timer(info);
 	info->is_pdc_run = false;
+	srcu_init_notifier_head(&info->evt_nh);
+
+	info->pd_adapter = get_adapter_by_name("pd_adapter");
+	if (info->pd_adapter)
+		chr_err("Found PD adapter [%s]\n",
+			info->pd_adapter->props.alias_name);
+	else
+		chr_err("*** Error : can't find PD adapter ***\n");
+
+	/* Publish global pinfo only after locks, waitqueue, and pd_adapter are ready */
+	smp_wmb();
+	pinfo = info;
+
 	kthread_run(charger_routine_thread, info, "charger_thread");
 
 	if (info->chg1_dev != NULL && info->do_event != NULL) {
@@ -4604,17 +4623,9 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->psy_nb.notifier_call = charger_psy_event;
 	power_supply_reg_notifier(&info->psy_nb);
 
-	srcu_init_notifier_head(&info->evt_nh);
 	ret = mtk_charger_setup_files(pdev);
 	if (ret)
 		chr_err("Error creating sysfs interface\n");
-
-	info->pd_adapter = get_adapter_by_name("pd_adapter");
-	if (info->pd_adapter)
-		chr_err("Found PD adapter [%s]\n",
-			info->pd_adapter->props.alias_name);
-	else
-		chr_err("*** Error : can't find PD adapter ***\n");
 
 	/*if (mtk_pe_init(info) < 0)
 		info->enable_pe_plus = false;
