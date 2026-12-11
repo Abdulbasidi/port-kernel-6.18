@@ -334,6 +334,7 @@ struct mtk_phy_instance {
 	int pre_emphasis;
 	bool bc12_en;
 	bool type_force_mode;
+	bool debugfs_inited;
 };
 
 struct mtk_tphy {
@@ -656,6 +657,10 @@ DEFINE_SHOW_ATTRIBUTE(phy_type);
 /* these files will be removed when phy is released by phy core */
 static void phy_debugfs_init(struct mtk_phy_instance *inst)
 {
+	if (inst->debugfs_inited)
+		return;
+	inst->debugfs_inited = true;
+
 	debugfs_create_file("type", 0444, inst->phy->debugfs, inst, &phy_type_fops);
 
 	switch (inst->type) {
