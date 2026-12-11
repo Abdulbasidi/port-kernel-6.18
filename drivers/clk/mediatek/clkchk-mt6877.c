@@ -853,7 +853,7 @@ void mtk_check_subsys_swcg(enum subsys_id id)
 
 	if (ret) {
 		pr_err("%s(%d): %d\n", __func__, id, ret);
-#if BUG_ON_CHK_ENABLE
+#if BUG_ON_CHK_ENABLE && defined(CONFIG_MTK_ENG_BUILD)
 		BUG_ON(1);
 #endif
 	}

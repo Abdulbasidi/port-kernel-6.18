@@ -3505,7 +3505,7 @@ void of_genpd_sync_state(struct device_node *np)
 {
 	struct generic_pm_domain *genpd;
 
-	if (!np)
+	if (!np || pd_ignore_unused)
 		return;
 
 	mutex_lock(&gpd_list_lock);
