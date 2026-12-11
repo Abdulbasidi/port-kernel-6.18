@@ -420,7 +420,14 @@ static int mtk_wdt_probe(struct platform_device *pdev)
 			return err;
 
 		mtk_wdt->wdt_dev.info = &mtk_wdt_pt_info;
-		mtk_wdt->wdt_dev.pretimeout = WDT_MAX_TIMEOUT / 2;
+		/*
+		 * aee_hangdet kicks every 15s and triggers HWT if WDT_COUNTER
+		 * drops below 5s. Setting pretimeout=15s cuts WDT_LENGTH in
+		 * half (16s), tripping hangdet on the first kick; keep pretimeout
+		 * at 0 when CONFIG_MTK_AEE_HANGDET is enabled.
+		 */
+		if (!IS_ENABLED(CONFIG_MTK_AEE_HANGDET))
+			mtk_wdt->wdt_dev.pretimeout = WDT_MAX_TIMEOUT / 2;
 	} else {
 		if (irq == -EPROBE_DEFER)
 			return -EPROBE_DEFER;
