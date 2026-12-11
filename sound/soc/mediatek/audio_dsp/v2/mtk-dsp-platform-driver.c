@@ -1225,7 +1225,7 @@ static int mtk_dsp_pcm_close(struct snd_soc_component *component,
 	}
 	dsp->dsp_mem[id].substream = NULL;
 
-	return ret;
+	return 0;
 }
 
 static int mtk_dsp_pcm_hw_params(struct snd_soc_component *component,

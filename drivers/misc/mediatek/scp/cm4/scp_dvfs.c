@@ -419,7 +419,7 @@ uint32_t scp_get_freq(void)
 
 	if (i == dvfs->scp_opp_num) {
 		return_freq = dvfs->opp[dvfs->scp_opp_num - 1].freq;
-		pr_notice("warning: request freq %d > max opp %d\n",
+		pr_notice_once("warning: request freq %d > max opp %d\n",
 				sum, return_freq);
 	}
 
