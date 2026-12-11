@@ -786,6 +786,18 @@ static int ramoops_probe(struct platform_device *pdev)
 
 	dump_mem_sz = cxt->size - cxt->console_size - cxt->ftrace_size
 			- cxt->pmsg_size;
+	/*
+	 * When bootloader cmdline omits ramoops.record_size, record_size stays
+	 * at MIN_MEM_SIZE (4 KiB), which is smaller than CONFIG_PSTORE_DEFAULT_KMSG_BYTES
+	 * and makes pstore_dump() fail Part 2 with -ENOSPC. Scale up to 64 KiB
+	 * when ample dmesg space is available.
+	 */
+	if (!dev_of_node(dev) && cxt->record_size == MIN_MEM_SIZE &&
+	    dump_mem_sz >= 0x40000) {
+		cxt->record_size = min_t(size_t, 0x10000,
+					 rounddown_pow_of_two(dump_mem_sz / 4));
+		pdata->record_size = cxt->record_size;
+	}
 	err = ramoops_init_przs("dmesg", dev, cxt, &cxt->dprzs, &paddr,
 				dump_mem_sz, cxt->record_size,
 				&cxt->max_dump_cnt, 0, 0);
