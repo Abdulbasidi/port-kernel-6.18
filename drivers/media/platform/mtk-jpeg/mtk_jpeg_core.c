@@ -4,9 +4,11 @@
  */
 
 #include <linux/clk.h>
+#include <linux/dma-mapping.h>
 #include <linux/err.h>
 #include <linux/interrupt.h>
 #include <linux/io.h>
+#include <linux/iommu.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/of_platform.h>
@@ -2038,6 +2040,18 @@ static int mtk_jpeg_probe(struct platform_device *pdev)
 	jpeg->variant = of_device_get_match_data(jpeg->dev);
 	jpeg->mode = jpeg->variant->jpeg_mode;
 	node = pdev->dev.of_node;
+
+	if (IS_ENABLED(CONFIG_MTK_IOMMU) &&
+	    of_property_present(node, "iommus")) {
+		if (!iommu_get_domain_for_dev(&pdev->dev))
+			return -EPROBE_DEFER;
+
+		ret = dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(34));
+		if (ret)
+			return ret;
+
+		dma_set_max_seg_size(&pdev->dev, UINT_MAX);
+	}
 
 	i = 0;
 	res = platform_get_resource(pdev, IORESOURCE_MEM, i);
