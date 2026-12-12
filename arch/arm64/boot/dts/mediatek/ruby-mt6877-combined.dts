@@ -16,6 +16,10 @@
  * in this 6.6 tree. Define the ruby value here so the combined DTB expands
  * the same gauge-v30 data as the original device configuration.
  */
+#ifndef __RUBY_COMBINED_DTS__
+#define __RUBY_COMBINED_DTS__ 1
+#endif
+
 #ifndef CONFIG_MTK_GAUGE_VERSION
 #define CONFIG_MTK_GAUGE_VERSION 30
 #endif

@@ -4,8 +4,10 @@
  * Copyright (C) 2022 XiaoMi, Inc.
  */
 
+#ifndef __RUBY_COMBINED_DTS__
 /dts-v1/;
 /plugin/;
+#endif
 #include <dt-bindings/interrupt-controller/irq.h>
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 #include <dt-bindings/pinctrl/mt6877-pinfunc.h>

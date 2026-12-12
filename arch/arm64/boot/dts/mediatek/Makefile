@@ -121,4 +121,4 @@ DTC_INCLUDE += $(objtree)/include
 
 DTC_FLAGS_mt6877 += -@
 DTC_FLAGS_ruby += -@
-dtb-$(CONFIG_MACH_MT6877) += mt6877.dtb ruby.dtbo
+dtb-$(CONFIG_MACH_MT6877) += mt6877.dtb ruby.dtbo ruby-mt6877-combined.dtb
