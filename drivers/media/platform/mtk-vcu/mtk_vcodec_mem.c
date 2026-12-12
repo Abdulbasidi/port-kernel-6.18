@@ -443,7 +443,7 @@ int vcu_buffer_cache_sync(struct device *dev, struct mtk_vcu_queue *vcu_queue,
 	mutex_lock(&vcu_queue->mmap_lock);
 	num_buffers = vcu_queue->num_buffers;
 	if (num_buffers == 0U) {
-		pr_info("Cache %s buffer fail, iova = %lx, size = %d, vcu no buffers\n",
+		pr_debug("Cache %s buffer fail, iova = %lx, size = %d, vcu no buffers\n",
 			(op == DMA_TO_DEVICE) ? "flush" : "invalidate",
 			(unsigned long)dma_addr, (unsigned int)size);
 		mutex_unlock(&vcu_queue->mmap_lock);
@@ -480,7 +480,7 @@ int vcu_buffer_cache_sync(struct device *dev, struct mtk_vcu_queue *vcu_queue,
 		}
 	}
 
-	pr_info("Cache %s buffer fail, iova = %lx, size = %d\n",
+	pr_debug("Cache %s buffer fail, iova = %lx, size = %d\n",
 		(op == DMA_TO_DEVICE) ? "flush" : "invalidate",
 		(unsigned long)dma_addr, (unsigned int)size);
 	mutex_unlock(&vcu_queue->mmap_lock);
