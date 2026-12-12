@@ -141,6 +141,8 @@ struct mtk_pmic_keys_info {
 	int irq;
 	int irq_r; /* optional: release irq if different */
 	bool wakeup:1;
+	bool wake_enabled:1;
+	bool wake_r_enabled:1;
 };
 
 struct mtk_pmic_keys {
@@ -265,13 +267,28 @@ static int mtk_pmic_key_setup(struct mtk_pmic_keys *keys,
 static int mtk_pmic_keys_suspend(struct device *dev)
 {
 	struct mtk_pmic_keys *keys = dev_get_drvdata(dev);
-	int index;
+	int index, ret;
 
 	for (index = 0; index < MTK_PMIC_MAX_KEY_COUNT; index++) {
-		if (keys->keys[index].wakeup) {
-			enable_irq_wake(keys->keys[index].irq);
-			if (keys->keys[index].irq_r > 0)
-				enable_irq_wake(keys->keys[index].irq_r);
+		struct mtk_pmic_keys_info *key = &keys->keys[index];
+
+		if (!key->wakeup)
+			continue;
+		if (!key->wake_enabled) {
+			ret = enable_irq_wake(key->irq);
+			if (ret)
+				dev_warn_ratelimited(dev, "Failed to enable IRQ %d wake: %d\n",
+						     key->irq, ret);
+			else
+				key->wake_enabled = true;
+		}
+		if (key->irq_r > 0 && !key->wake_r_enabled) {
+			ret = enable_irq_wake(key->irq_r);
+			if (ret)
+				dev_warn_ratelimited(dev, "Failed to enable IRQ %d wake: %d\n",
+						     key->irq_r, ret);
+			else
+				key->wake_r_enabled = true;
 		}
 	}
 
@@ -284,10 +301,15 @@ static int mtk_pmic_keys_resume(struct device *dev)
 	int index;
 
 	for (index = 0; index < MTK_PMIC_MAX_KEY_COUNT; index++) {
-		if (keys->keys[index].wakeup) {
-			disable_irq_wake(keys->keys[index].irq);
-			if (keys->keys[index].irq_r > 0)
-				disable_irq_wake(keys->keys[index].irq_r);
+		struct mtk_pmic_keys_info *key = &keys->keys[index];
+
+		if (key->wake_enabled) {
+			disable_irq_wake(key->irq);
+			key->wake_enabled = false;
+		}
+		if (key->wake_r_enabled) {
+			disable_irq_wake(key->irq_r);
+			key->wake_r_enabled = false;
 		}
 	}
 
