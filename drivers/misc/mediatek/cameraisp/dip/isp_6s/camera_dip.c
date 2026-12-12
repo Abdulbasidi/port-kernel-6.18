@@ -42,6 +42,7 @@
 /* #include <mach/mt_spm_idle.h> */
 
 #include <linux/of_platform.h>
+#include <linux/of_device.h>
 #include <linux/of_irq.h>
 #include <linux/of_address.h>
 #include <mt-plat/mtk_printk_ctrl.h>
@@ -251,12 +252,18 @@ const struct ISR_TABLE DIP_IRQ_CB_TBL[DIP_IRQ_TYPE_AMOUNT] = {
  *  "DIP_DEV_NODE_ENUM" in camera_dip.h
  */
 static const struct of_device_id dip_of_ids[] = {
-	{ .compatible = "mediatek,imgsys", },
-	{ .compatible = "mediatek,dip1", },
-	{ .compatible = "mediatek,mssdl", },
-	{ .compatible = "mediatek,msfdl", },
-	{ .compatible = "mediatek,imgsys2", },
-	{ .compatible = "mediatek,dip2", },
+	{ .compatible = "mediatek,imgsys",
+	  .data = (void *)(uintptr_t)DIP_IMGSYS_CONFIG_IDX },
+	{ .compatible = "mediatek,dip1",
+	  .data = (void *)(uintptr_t)DIP_DIP_A_IDX },
+	{ .compatible = "mediatek,mssdl",
+	  .data = (void *)(uintptr_t)DIP_MSS_IDX },
+	{ .compatible = "mediatek,msfdl",
+	  .data = (void *)(uintptr_t)DIP_MSF_IDX },
+	{ .compatible = "mediatek,imgsys2",
+	  .data = (void *)(uintptr_t)DIP_IMGSYS2_CONFIG_IDX },
+	{ .compatible = "mediatek,dip2",
+	  .data = (void *)(uintptr_t)DIP_DIP_B_IDX },
 	{}
 };
 
@@ -463,7 +470,7 @@ struct dip_device {
 	struct device *larb9, *larb11;
 };
 
-static struct dip_device *dip_devs;
+static struct dip_device dip_devs[DIP_DEV_NODE_NUM];
 static int nr_dip_devs;
 #endif
 
@@ -6634,6 +6641,11 @@ static signed int DIP_open(
 	struct DIP_USER_INFO_STRUCT *pUserInfo;
 
 	mutex_lock(&gDipMutex);  /* Protect the Multi Process */
+	if (!dip_devs[DIP_IMGSYS_CONFIG_IDX].dev || !DIP_A_BASE) {
+		mutex_unlock(&gDipMutex);
+		LOG_ERR("DIP devices not ready\n");
+		return -ENODEV;
+	}
 
 	LOG_DBG("- E. UserCount: %d.\n", IspInfo.UserCount);
 	/*  */
@@ -6887,6 +6899,11 @@ static signed int DIP_release(
 		pFile->private_data = NULL;
 	}
 	mutex_lock(&gDipMutex);  /* Protect the Multi Process */
+	if (!dip_devs[DIP_IMGSYS_CONFIG_IDX].dev || !DIP_A_BASE) {
+		mutex_unlock(&gDipMutex);
+		LOG_ERR("DIP devices not ready\n");
+		return -ENODEV;
+	}
 	/*      */
 	spin_lock(&(IspInfo.SpinLockIspRef));
 	IspInfo.UserCount--;
@@ -7244,9 +7261,10 @@ static signed int DIP_probe(struct platform_device *pDev)
 	signed int i = 0, j = 0;
 	unsigned char n;
 	unsigned int irq_info[3]; /* Record interrupts info from device tree */
-	struct dip_device *_dipdev = NULL;
 
 #ifdef CONFIG_OF
+	const struct of_device_id *match;
+	enum DIP_DEV_NODE_ENUM dev_idx;
 	struct dip_device *dip_dev;
 	struct device *dev = NULL;
 #ifdef DIP_GET_SMI_NODE
@@ -7256,9 +7274,6 @@ static signed int DIP_probe(struct platform_device *pDev)
 #endif
 
 	LOG_INF("- E. DIP driver probe. nr_dip_devs : %d.\n", nr_dip_devs);
-	max_tdr_no = 0;
-	mtk_dip_count = 1;
-	G_u4DipEnClkCnt = 0;
 	/* Get platform_device parameters */
 #ifdef CONFIG_OF
 
@@ -7267,45 +7282,36 @@ static signed int DIP_probe(struct platform_device *pDev)
 		return -ENXIO;
 	}
 
-	nr_dip_devs += 1;
-
-	if (sizeof(struct dip_device) * nr_dip_devs == 0) {
-		LOG_INF("size of dip_devs is 0\n");
-		return -ENOMEM;
+	match = of_match_device(dip_of_ids, &pDev->dev);
+	if (!match) {
+		LOG_ERR("of_match_device fail, devnode(%s)\n",
+			pDev->dev.of_node->name);
+		return -ENODEV;
+	}
+	dev_idx = (enum DIP_DEV_NODE_ENUM)(uintptr_t)match->data;
+	if (dev_idx >= DIP_DEV_NODE_NUM) {
+		LOG_ERR("invalid dev_idx %d for devnode(%s)\n",
+			dev_idx, pDev->dev.of_node->name);
+		return -ENODEV;
 	}
 
-	_dipdev = krealloc(dip_devs,
-		sizeof(struct dip_device) * nr_dip_devs,
-		GFP_KERNEL);
-
-	if (!_dipdev || (void *)_dipdev == ZERO_SIZE_PTR) {
-		LOG_INF("Unable to allocate dip_devs\n");
-		return -ENOMEM;
-	}
-
-	dip_devs = _dipdev;
-
-	if (nr_dip_devs > 0) {
-		dip_dev = &(dip_devs[nr_dip_devs - 1]);
-	} else {
-		LOG_ERR("No device instances available\n");
-		return -ENOMEM;
-	}
-
-	dip_dev->dev = &pDev->dev;
+	dip_dev = &dip_devs[dev_idx];
 
 	/* iomap registers */
 	dip_dev->regs = of_iomap(pDev->dev.of_node, 0);
 	if (!dip_dev->regs) {
 		LOG_INF("Unable to ioremap registers\n");
-		LOG_INF("of_iomap fail, nr_dip_devs=%d, devnode(%s).\n",
-			nr_dip_devs, pDev->dev.of_node->name);
+		LOG_INF("of_iomap fail, dev_idx=%d, devnode(%s).\n",
+			dev_idx, pDev->dev.of_node->name);
 		return -ENOMEM;
 	}
 
+	if (!dip_dev->dev)
+		nr_dip_devs += 1;
+	dip_dev->dev = &pDev->dev;
 
-	if (nr_dip_devs == 1) {
-		pm_runtime_enable(dip_devs->dev);
+	if (dev_idx == DIP_IMGSYS_CONFIG_IDX) {
+		pm_runtime_enable(dip_dev->dev);
 		/* parse larb node*/
 #ifdef DIP_GET_SMI_NODE
 		node_larb9 = of_parse_phandle(pDev->dev.of_node, "mediatek,larb", 0);
@@ -7323,8 +7329,8 @@ static signed int DIP_probe(struct platform_device *pDev)
 		}
 		of_node_put(node_larb9);
 		of_node_put(node_larb11);
-		dip_devs->larb9 = &pdev_larb9->dev;
-		dip_devs->larb11 = &pdev_larb11->dev;
+		dip_dev->larb9 = &pdev_larb9->dev;
+		dip_dev->larb11 = &pdev_larb11->dev;
 #endif
 	}
 
@@ -7335,9 +7341,10 @@ static signed int DIP_probe(struct platform_device *pDev)
 		dip_dev->dev->coherent_dma_mask =
 			(u64)DMA_BIT_MASK(CONFIG_MTK_IOMMU_PGTABLE_EXT);
 #endif
-	dma_set_mask_and_coherent(dip_devs->dev, DMA_BIT_MASK(34));
-	LOG_INF("nr_dip_devs=%d, devnode(%s), map_addr=0x%lx\n",
+	dma_set_mask_and_coherent(dip_dev->dev, DMA_BIT_MASK(34));
+	LOG_INF("nr_dip_devs=%d, dev_idx=%d, devnode(%s), map_addr=0x%lx\n",
 		nr_dip_devs,
+		dev_idx,
 		pDev->dev.of_node->name,
 		(unsigned long)dip_dev->regs);
 
@@ -7399,14 +7406,13 @@ static signed int DIP_probe(struct platform_device *pDev)
 			nr_dip_devs, pDev->dev.of_node->name, dip_dev->irq);
 	}
 
-	/*   */
-	if (nr_dip_devs == 6) {
+	if (dev_idx == DIP_DIP_B_IDX) {
 		mtk_dip_count = 2;
 		mfb_base_hw = 0x15010000;
 		mss_base_hw = 0x15012000;
 		msf_base_hw = 0x15010000;
 		LOG_INF("dual dip!!\n");
-	} else if (nr_dip_devs == 5) {
+	} else if (mtk_dip_count <= 1) {
 		mtk_dip_count = 1;
 		mfb_base_hw = 0x15810000;
 		mss_base_hw = 0x15812000;
@@ -7416,8 +7422,8 @@ static signed int DIP_probe(struct platform_device *pDev)
 
 	DIP_add_device_link(pDev);
 
-	/* Only register char driver in the 1st time */
-	if (nr_dip_devs == 1) {
+	/* Register shared char driver and clocks from the IMGSYS config device */
+	if (dev_idx == DIP_IMGSYS_CONFIG_IDX) {
 		/* Register char driver */
 		Ret = DIP_RegCharDev();
 		if ((Ret)) {
