@@ -1441,8 +1441,8 @@ static int fts_pinctrl_init(struct fts_ts_data *ts)
 
 	ts->pins_release = pinctrl_lookup_state(ts->pinctrl, "pmx_ts_release");
 	if (IS_ERR_OR_NULL(ts->pins_release)) {
-		FTS_ERROR("Pin state[release] not found");
-		ret = PTR_ERR(ts->pins_release);
+		FTS_INFO("Optional pin state[release] not found");
+		ts->pins_release = NULL;
 	}
 	ts->pinctrl_state_spimode = pinctrl_lookup_state(ts->pinctrl, "pmx_ts_spi_mode");
 	if (IS_ERR_OR_NULL(ts->pinctrl_state_spimode)) {
