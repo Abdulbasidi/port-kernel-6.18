@@ -1050,7 +1050,9 @@ static int fgauge_get_coulomb(struct gauge_device *gauge_dev, int *data)
 	pmic_set_register_value(PMIC_FG_SW_READ_PRE, 1);
 
 	m = 0;
-	while (fg_get_data_ready_status() == 0) {
+	if (!pmic_get_register_value(PMIC_FG_ON))
+		m = 1001;
+	while (m <= 1000 && fg_get_data_ready_status() == 0) {
 		m++;
 		if (m > 1000) {
 			bm_err("[fgauge_read_columb_internal] data_ready_status timeout 1 !\r\n");
@@ -2309,7 +2311,9 @@ int fgauge_get_time(struct gauge_device *gauge_dev, unsigned int *ptime)
 
 	pmic_set_register_value(PMIC_FG_SW_READ_PRE, 1);
 	m = 0;
-	while (fg_get_data_ready_status() == 0) {
+	if (!pmic_get_register_value(PMIC_FG_ON))
+		m = 1001;
+	while (m <= 1000 && fg_get_data_ready_status() == 0) {
 		m++;
 		if (m > 1000) {
 			bm_err(
@@ -2530,14 +2534,16 @@ int fgauge_get_hw_status(
 	/* Set Read Latchdata */
 	pmic_set_register_value(PMIC_FG_SW_READ_PRE, 1);
 	m = 0;
-		while (fg_get_data_ready_status() == 0) {
-			m++;
-			if (m > 1000) {
-				bm_err(
-				"[read_fg_hw_info] fg_get_data_ready_status timeout 1 !\r\n");
-				break;
-			}
+	if (!pmic_get_register_value(PMIC_FG_ON))
+		m = 1001;
+	while (m <= 1000 && fg_get_data_ready_status() == 0) {
+		m++;
+		if (m > 1000) {
+			bm_err(
+			"[read_fg_hw_info] fg_get_data_ready_status timeout 1 !\r\n");
+			break;
 		}
+	}
 
 	/* Current_1 */
 	read_fg_hw_info_current_1(gauge_dev);
