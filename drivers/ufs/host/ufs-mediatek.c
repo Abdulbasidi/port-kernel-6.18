@@ -394,9 +394,12 @@ static void ufs_mtk_host_reset(struct ufs_hba *hba)
 
 static void ufs_mtk_init_reset_control(struct ufs_hba *hba,
 				       struct reset_control **rc,
-				       char *str)
+				       char *str, bool optional)
 {
-	*rc = devm_reset_control_get(hba->dev, str);
+	if (optional)
+		*rc = devm_reset_control_get_optional(hba->dev, str);
+	else
+		*rc = devm_reset_control_get(hba->dev, str);
 	if (IS_ERR(*rc)) {
 		dev_info(hba->dev, "Failed to get reset control %s: %ld\n",
 			 str, PTR_ERR(*rc));
@@ -409,13 +412,13 @@ static void ufs_mtk_init_reset(struct ufs_hba *hba)
 	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
 
 	ufs_mtk_init_reset_control(hba, &host->hci_reset,
-				   "hci_rst");
+				   "hci_rst", false);
 	ufs_mtk_init_reset_control(hba, &host->unipro_reset,
-				   "unipro_rst");
+				   "unipro_rst", false);
 	ufs_mtk_init_reset_control(hba, &host->crypto_reset,
-				   "crypto_rst");
+				   "crypto_rst", false);
 	ufs_mtk_init_reset_control(hba, &host->mphy_reset,
-				   "mphy_rst");
+				   "mphy_rst", true);
 }
 
 static int ufs_mtk_hce_enable_notify(struct ufs_hba *hba,
