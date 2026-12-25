@@ -227,16 +227,19 @@ static const struct v4l2_ctrl_ops mtk_jpeg_ctrl_ops = {
 	.s_ctrl = vidioc_jpeg_s_ctrl,
 };
 
-static void mtk_jpeg_prepare_dvfs(void)
+static int mtk_jpeg_prepare_dvfs(void)
 {
 	int ret;
 	int i;
 
 	if (!freq_step_size) {
-		mtk_pm_qos_add_request(&jpeg_qos_request, PM_QOS_VENC_FREQ,
-				 PM_QOS_DEFAULT_VALUE);
 		ret = mmdvfs_qos_get_freq_steps(PM_QOS_VENC_FREQ, g_freq_steps,
 					&freq_step_size);
+		if (ret == -EPROBE_DEFER)
+			return ret;
+
+		mtk_pm_qos_add_request(&jpeg_qos_request, PM_QOS_VENC_FREQ,
+				 PM_QOS_DEFAULT_VALUE);
 		if (ret < 0)
 			pr_info("Failed to get venc freq steps (%d)\n", ret);
 
@@ -244,6 +247,7 @@ static void mtk_jpeg_prepare_dvfs(void)
 			pr_info("freq %d  %llx", i, g_freq_steps[i]);
 	}
 
+	return 0;
 }
 
 static void mtk_jpeg_unprepare_dvfs(void)
@@ -2053,6 +2057,10 @@ static int mtk_jpeg_probe(struct platform_device *pdev)
 		dma_set_max_seg_size(&pdev->dev, UINT_MAX);
 	}
 
+	ret = mtk_jpeg_prepare_dvfs();
+	if (ret == -EPROBE_DEFER)
+		return ret;
+
 	i = 0;
 	res = platform_get_resource(pdev, IORESOURCE_MEM, i);
 	if (!res) {
@@ -2179,8 +2187,6 @@ static int mtk_jpeg_probe(struct platform_device *pdev)
 	}
 
 	mtk_jpeg_prepare_bw_request(jpeg);
-
-	mtk_jpeg_prepare_dvfs();
 
 	video_set_drvdata(jpeg->vfd_jpeg, jpeg);
 	v4l2_info(&jpeg->v4l2_dev,

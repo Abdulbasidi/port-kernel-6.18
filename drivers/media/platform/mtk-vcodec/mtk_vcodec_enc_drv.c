@@ -260,10 +260,9 @@ static int mtk_vcodec_enc_probe(struct platform_device *pdev)
 		return ret;
 
 	dev->vcu_plat_dev = vcu_get_plat_device(dev->plat_dev);
-	if (dev->vcu_plat_dev == NULL) {
-		mtk_v4l2_err("[VCU] vcu device in not ready");
-		return -EPROBE_DEFER;
-	}
+	if (dev->vcu_plat_dev == NULL)
+		return dev_err_probe(&pdev->dev, -EPROBE_DEFER,
+				     "[VCU] vcu device is not ready\n");
 
 	ret = mtk_vcodec_init_enc_pm(dev);
 	if (ret < 0) {
