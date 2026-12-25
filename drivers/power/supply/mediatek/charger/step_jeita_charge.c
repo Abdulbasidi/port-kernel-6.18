@@ -21,7 +21,7 @@
 
 #include <linux/power_supply.h>
 #include "mtk_charger_intf.h"
-#include <mtk_intf.h>
+#include "mtk_intf.h"
 
 enum product_name {
 	UNKNOW,
@@ -853,7 +853,7 @@ int step_jeita_init(struct charger_manager *info, struct device *dev, int para)
 
 	info->vbus_control_gpio = of_get_named_gpio(np, "vbus_control_gpio", 0);
 	if (!gpio_is_valid(info->vbus_control_gpio))
-		chr_err("failed to parse vbus_control_gpio\n");
+		chr_info("optional vbus_control_gpio not configured\n");
 
 	total_length = of_property_count_elems_of_size(np, "thermal_limit_dcp", sizeof(u32));
 	if (total_length < 0) {
@@ -1069,7 +1069,7 @@ int step_jeita_init(struct charger_manager *info, struct device *dev, int para)
 
 	info->sic_support =  of_property_read_bool(np, "sic_support");
 	if (!info->sic_support)
-		chr_err("failed to parse sic_support\n");
+		chr_info("sic_support not enabled\n");
 
 	ret = of_property_read_u32(np, "step_jeita_tuple_count", &info->step_jeita_tuple_count);
 	if (ret) {

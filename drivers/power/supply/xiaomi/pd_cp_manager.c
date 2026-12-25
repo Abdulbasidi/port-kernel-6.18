@@ -22,8 +22,8 @@
 #include <linux/poll.h>
 #include <linux/pmic_voter.h>
 #include <mt-plat/v1/mtk_charger.h>
-#include <mtk_intf.h>
-#include <adapter_class.h>
+#include "../mediatek/charger/mtk_intf.h"
+#include "../mediatek/charger/adapter_class.h"
 #include <linux/hwid.h>
 #include "pd_cp_manager.h"
 
