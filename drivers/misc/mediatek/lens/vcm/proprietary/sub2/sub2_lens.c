@@ -125,7 +125,7 @@ static void camaf_power_init(void)
 			}
 		}
 
-		if (vcamaf_pio == NULL) {
+		if (vcamaf_pio == NULL && of_property_present(node, "pinctrl-names")) {
 			vcamaf_pio = devm_pinctrl_get(lens_device);
 			if (IS_ERR(vcamaf_pio)) {
 				ret = PTR_ERR(vcamaf_pio);
