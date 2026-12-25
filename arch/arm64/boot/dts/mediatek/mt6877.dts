@@ -2347,6 +2347,8 @@
 		eem-offset-gpu = <0xff>;
 		proc1-supply = <&mt6315_6_vbuck1>;
 		proc2-supply = <&mt6315_6_vbuck3>;
+		nvmem = <&efuse>;
+		nvmem-names = "mtk_efuse";
 	};
 
 	eemgpu_fsm: eemgpu_fsm@1100b000 {
@@ -2399,6 +2401,7 @@
 
 	cmdq-test {
 		compatible = "mediatek,cmdq-test";
+		status = "disabled";
 		mediatek,gce = <&gce_mbox>;
 		mmsys_config = <&mmsys_config_clk>;
 		mediatek,gce-subsys = <99>, <SUBSYS_1400XXXX>;
@@ -6572,7 +6575,7 @@
 		compatible = "mediatek,extcon-usb";
 		charger = <&mt6360_chg>;
 		vbus-supply = <&otg_vbus>;
-		mediatek,bypss-typec-sink = <1>;
+		mediatek,bypss-typec-sink;
 		port {
 			usb_role: endpoint {
 				remote-endpoint = <&mtu3_drd_switch>;
