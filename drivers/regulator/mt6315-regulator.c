@@ -356,6 +356,14 @@ static int mt6315_regulator_get_voltage_sel(struct regulator_dev *rdev)
 	}
 
 	ret = (regval >> info->da_vsel_shift) & info->da_vsel_mask;
+	/* Disabled bucks report 0 in DA_VBUCK*_VOSEL; fall back to vsel_reg. */
+	if (ret < rdev->desc->linear_min_sel) {
+		ret = regulator_get_voltage_sel_regmap(rdev);
+		if (ret < 0)
+			return ret;
+		if (ret < rdev->desc->linear_min_sel)
+			return -ENOTRECOVERABLE;
+	}
 
 	return ret;
 }

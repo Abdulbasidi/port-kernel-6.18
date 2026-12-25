@@ -124,9 +124,7 @@ static const struct mfd_cell mt6359_devs[] = {
 	}, {
 		.name = "mt6359-efuse",
 		.of_compatible = "mediatek,mt6359-efuse",
-	}, {
-		.name = "mt6359-regulator",
-		.of_compatible = "mediatek,mt6359-regulator",
+#if defined(CONFIG_MTK_PMIC_CHIP_MT6359P)
 	}, {
 		.name = "mt6359p-regulator",
 		.of_compatible = "mediatek,mt6359p-regulator",
@@ -134,11 +132,19 @@ static const struct mfd_cell mt6359_devs[] = {
 		.name = "mt6359-rtc",
 		.of_compatible = "mediatek,mt6359-rtc",
 	}, {
-		.name = "mt6359-misc",
-		.of_compatible = "mediatek,mt6359-misc",
-	}, {
 		.name = "mt6359p-misc",
 		.of_compatible = "mediatek,mt6359p-misc",
+#else
+	}, {
+		.name = "mt6359-regulator",
+		.of_compatible = "mediatek,mt6359-regulator",
+	}, {
+		.name = "mt6359-rtc",
+		.of_compatible = "mediatek,mt6359-rtc",
+	}, {
+		.name = "mt6359-misc",
+		.of_compatible = "mediatek,mt6359-misc",
+#endif
 	}, {
 		.name = "mt635x-ot-debug",
 		.of_compatible = "mediatek,mt635x-ot-debug",

@@ -1381,8 +1381,8 @@ static int mt6359_regulator_probe(struct platform_device *pdev)
 			mt_regulators->constraints.valid_modes_mask;
 
 		mt_regulators->irq =
-			platform_get_irq_byname(pdev,
-						mt_regulators->desc.name);
+			platform_get_irq_byname_optional(pdev,
+							 mt_regulators->desc.name);
 		if (mt_regulators->irq < 0)
 			continue;
 		ret = devm_request_threaded_irq(&pdev->dev, mt_regulators->irq,
