@@ -32,3 +32,4 @@ snd-soc-mtk-sp-common-objs := mtk-sp-pcm-ops.o mtk-afe-debug.o mtk-sp-spk-amp.o
 obj-$(CONFIG_SND_SOC_MTK_SMART_PHONE) += snd-soc-mtk-sp-common.o
 
 obj-$(CONFIG_SND_SOC_MTK_BTCVSD) += mtk-btcvsd.o
+obj-$(CONFIG_MTK_AURISYS_PHONE_CALL_SUPPORT) += mtk-usip.o
