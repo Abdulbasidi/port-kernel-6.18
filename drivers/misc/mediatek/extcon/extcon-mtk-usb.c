@@ -189,7 +189,7 @@ static int mtk_usb_extcon_psy_notifier(struct notifier_block *nb,
 	ret = power_supply_get_property(psy,
 				POWER_SUPPLY_PROP_AUTHENTIC, &ival);
 	if (ret < 0) {
-		dev_info(extcon->dev, "failed to get authentic prop\n");
+		dev_dbg(extcon->dev, "failed to get authentic prop\n");
 		ival.intval = 0;
 	}
 
@@ -257,7 +257,7 @@ static int mtk_usb_extcon_psy_init(struct mtk_extcon_info *extcon)
 	ret = power_supply_get_property(extcon->usb_psy,
 				POWER_SUPPLY_PROP_AUTHENTIC, &ival);
 	if (ret < 0) {
-		dev_info(extcon->dev, "failed to get authentic prop\n");
+		dev_dbg(extcon->dev, "failed to get authentic prop\n");
 		ival.intval = 0;
 	}
 
@@ -555,13 +555,15 @@ static int mtk_usb_extcon_id_pin_init(struct mtk_extcon_info *extcon)
 	int ret = 0;
 	int id;
 
-	extcon->id_gpiod = devm_gpiod_get(extcon->dev, "id", GPIOD_IN);
-
-	if (!extcon->id_gpiod || IS_ERR(extcon->id_gpiod)) {
-		dev_err(extcon->dev, "failed to get id gpio\n");
+	extcon->id_gpiod = devm_gpiod_get_optional(extcon->dev, "id", GPIOD_IN);
+	if (IS_ERR(extcon->id_gpiod)) {
+		ret = PTR_ERR(extcon->id_gpiod);
+		dev_err(extcon->dev, "failed to get id gpio: %d\n", ret);
 		extcon->id_gpiod = NULL;
-		return -EINVAL;
+		return ret;
 	}
+	if (!extcon->id_gpiod)
+		return 0;
 
 	extcon->id_irq = gpiod_to_irq(extcon->id_gpiod);
 	if (extcon->id_irq < 0) {
