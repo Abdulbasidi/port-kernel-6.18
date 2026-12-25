@@ -118,7 +118,7 @@ struct adc_cali_info {
 
 static struct adc_cali_info adc_cali;
 
-static void mt_auxadc_update_cali(struct device *dev)
+static int mt_auxadc_update_cali(struct device *dev)
 {
 	struct device_node *np = dev->of_node;
 #if IS_ENABLED(CONFIG_MTK_DEVINFO)
@@ -150,6 +150,8 @@ static void mt_auxadc_update_cali(struct device *dev)
 			goto err;
 		nvmem_dev = nvmem_device_get(dev, "mtk_efuse");
 		if (IS_ERR(nvmem_dev)) {
+			if (PTR_ERR(nvmem_dev) == -EPROBE_DEFER)
+				return -EPROBE_DEFER;
 			dev_notice(dev, "failed to get mtk_efuse device\n");
 			goto err;
 		}
@@ -189,10 +191,11 @@ static void mt_auxadc_update_cali(struct device *dev)
 			adc_cali.cali_oe = adc_cali.efuse_oe - 512;
 		}
 
-		return;
+		return 0;
 	}
 err:
 	dev_notice(dev, "fail to get some dt info!\n");
+	return 0;
 }
 
 static int mt_auxadc_get_cali_data(int rawdata, bool enable_cali)
@@ -470,8 +473,11 @@ static int mt6577_auxadc_probe(struct platform_device *pdev)
 
 	adc_dev->dev_comp = device_get_match_data(&pdev->dev);
 
-	if (adc_dev->dev_comp->sample_data_cali)
-		mt_auxadc_update_cali(&pdev->dev);
+	if (adc_dev->dev_comp->sample_data_cali) {
+		ret = mt_auxadc_update_cali(&pdev->dev);
+		if (ret)
+			return ret;
+	}
 
 	mutex_init(&adc_dev->lock);
 
