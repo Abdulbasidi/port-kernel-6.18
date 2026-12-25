@@ -2375,12 +2375,16 @@ int exec_ccci_kern_func(unsigned int id, char *buf, unsigned int len)
 
 			ret = ccci_port_send_msg_to_md(CCCI_SYSTEM_TX,
 				msg_id, mode, 0);
-			if (ret != 0)
+			if (ret == -CCCI_ERR_MD_NOT_READY)
+				CCCI_NORMAL_LOG(0, TAG, "skip tx power msg id while md not ready (%d)\n", ret);
+			else if (ret != 0)
 				CCCI_ERROR_LOG(0, TAG, "send msg id error %d\n", ret);
 #ifdef MTK_TC10_FEATURE_CARKIT
 			ret = ccci_port_send_msg_to_md(CCCI_SYSTEM_TX,
 				MD_CARKIT_STATUS, mode, 0);
-			if (ret != 0)
+			if (ret == -CCCI_ERR_MD_NOT_READY)
+				CCCI_NORMAL_LOG(0, TAG, "skip carkit status while md not ready (%d)\n", ret);
+			else if (ret != 0)
 				CCCI_ERROR_LOG(0, TAG, "send carkit status error %d\n", ret);
 #endif
 

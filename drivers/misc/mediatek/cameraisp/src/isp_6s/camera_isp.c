@@ -2873,7 +2873,7 @@ static inline void ISP_Reset(int module)
 	case ISP_CAM_C_IDX:
 	{
 		if (IS_MT6877(g_platform_id))
-			LOG_NOTICE("reset-evidence raw-reset-enter module=%d\n", module);
+			LOG_DBG("reset-evidence raw-reset-enter module=%d\n", module);
 
 		/* Reset CAM flow */
 		ISP_WR32(CAM_REG_CTL_SW_CTL(module), 0x0);
@@ -2923,8 +2923,8 @@ static inline void ISP_Reset(int module)
 		ISP_WR32(CAM_REG_CTL_SW_CTL(module), 0x4);
 		ISP_WR32(CAM_REG_CTL_SW_CTL(module), 0x0);
 		if (IS_MT6877(g_platform_id))
-			LOG_NOTICE("reset-evidence raw-reset-exit module=%d timeout=%d\n",
-				   module, bDumped);
+			LOG_DBG("reset-evidence raw-reset-exit module=%d timeout=%d\n",
+				module, bDumped);
 
 		break;
 	}

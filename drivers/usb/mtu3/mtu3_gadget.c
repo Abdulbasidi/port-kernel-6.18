@@ -532,7 +532,7 @@ static void mtu3_gadget_set_ready(struct usb_gadget *gadget)
 
 	prop = of_find_property(np, "gadget-ready", NULL);
 	if (!prop) {
-		dev_info(mtu->dev, "no gadget-ready node\n");
+		dev_dbg(mtu->dev, "no gadget-ready node\n");
 
 		prop = kzalloc(sizeof(*prop), GFP_KERNEL);
 		if (!prop) {

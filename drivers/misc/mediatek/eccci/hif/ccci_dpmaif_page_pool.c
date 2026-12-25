@@ -210,7 +210,7 @@ static int dpmaif_cma_mem_init(void)
 	/*page pool for cma memory*/
 	rmem_node = of_parse_phandle(dpmaif_ctl->dev->of_node, "memory-region", 0);
 	if (!rmem_node) {
-		CCCI_ERROR_LOG(0, TAG, "[%s] error: no node for page pool.\n", __func__);
+		CCCI_INIT_LOG(0, TAG, "[%s] no reserved memory node for page pool; using default allocator.\n", __func__);
 		return -1;
 	}
 	rmem = of_reserved_mem_lookup(rmem_node);

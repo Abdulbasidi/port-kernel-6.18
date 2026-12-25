@@ -869,8 +869,12 @@ int mtk_emimpu_set_protection(struct emimpu_region_t *rg_info)
 		arm_smccc_smc(MTK_SIP_EMIMPU_CONTROL, MTK_EMIMPU_SET,
 			start, end, group_apc, 0, 0, 0, &smc_res);
 		if (smc_res.a0) {
-			pr_info("%s: failed to set region %u group %d, ret=0x%lx\n",
-				__func__, rg_info->rg_num, i, smc_res.a0);
+			if (smc_res.a0 == (unsigned long)-4L)
+				pr_info_once("%s: legacy firmware rejected region %u group %d, ret=0x%lx\n",
+					__func__, rg_info->rg_num, i, smc_res.a0);
+			else
+				pr_info("%s: failed to set region %u group %d, ret=0x%lx\n",
+					__func__, rg_info->rg_num, i, smc_res.a0);
 			ret = -EPERM;
 		}
 	}

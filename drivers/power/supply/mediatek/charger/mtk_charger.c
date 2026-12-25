@@ -3167,7 +3167,7 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 	ret = of_property_read_u32(np, "fv_ffc_large_cycle", &info->fv_ffc_large_cycle);
 	if (ret){
 		info->fv_ffc_large_cycle = info->fv_ffc;
-		chr_err("failed to parse fv_ffc_large_cycle, use fv_ffc\n");
+		chr_info("failed to parse fv_ffc_large_cycle, use fv_ffc\n");
 	}
 
 	ret = of_property_read_u32(np, "iterm", &info->iterm);
