@@ -332,7 +332,7 @@ CONFIG_PCI_IOV=y
 CONFIG_PCI_HOST_GENERIC=y
 CONFIG_PCIE_QCOM=y
 CONFIG_PCI_ENDPOINT=y
-CONFIG_EXTRA_FIRMWARE="valhall-1691526.wa goodix_cfg_group_m16_GVO.bin goodix_cfg_group_m16_TM.bin goodix_firmware_m16_GVO.bin goodix_firmware_m16_TM.bin focaltech_ts_fw.bin aw882xx_acf_m16.bin conninfra.cfg"
+CONFIG_EXTRA_FIRMWARE="valhall-1691526.wa goodix_cfg_group_m16_GVO.bin goodix_cfg_group_m16_TM.bin goodix_firmware_m16_GVO.bin goodix_firmware_m16_TM.bin focaltech_ts_fw.bin aw882xx_acf_m16.bin conninfra.cfg soc5_0_ram_mcu_1_1_hdr.bin soc5_0_ram_bt_1_1_hdr.bin BT_FW.cfg soc5_0_ram_wmmcu_1_1_hdr.bin WIFI_RAM_CODE_soc5_0_1_1.bin wifi.cfg lib3a.ccu"
 CONFIG_EXTRA_FIRMWARE_DIR="firmware"
 CONFIG_FW_LOADER_USER_HELPER=y
 # CONFIG_FW_CACHE is not set
