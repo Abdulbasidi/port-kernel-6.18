@@ -81,7 +81,7 @@
 	nfc_mtk:nfc@08 {
 		compatible = "mediatek,nfc";
 		reg = <0x08>;
-		status = "okay";
+		status = "disabled";
 	};
 
 };

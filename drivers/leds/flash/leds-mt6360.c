@@ -761,7 +761,7 @@ static int mt6360_flashlight_register(struct mt6360_led *led)
 	led->flashlight_id.ct = channel;
 	led->flashlight_id.part = 0;
 	led->flashlight_id.channel = channel;
-	led->flashlight_id.decouple = 0;
+	led->flashlight_id.decouple = 1;
 	led->flashlight_torch_level = 6;
 	strscpy(led->flashlight_id.name, MT6360_FLASHLIGHT_NAME,
 		sizeof(led->flashlight_id.name));
