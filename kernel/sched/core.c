@@ -8431,26 +8431,47 @@ void rt_mutex_setprio(struct task_struct *p, struct task_struct *pi_task)
 	/* Keep the saved nice as the PI baseline, then restore the turbo nice
 	 * when the last rtmutex donor goes away.
 	 */
-	rq = __task_rq_lock(p, &rf);
-	update_rq_clock(rq);
 	if (unlikely(is_turbo_task(p) && fair_policy(p->policy))) {
-		int nice = p->nice_backup;
+		rq = __task_rq_lock(p, &rf);
+		update_rq_clock(rq);
+		if (likely(p != rq->idle)) {
+			int nice = p->nice_backup;
 
-		if (!pi_task) {
-			nice = rlimit_to_nice(task_rlimit(p, RLIMIT_NICE));
-			if (nice > MAX_NICE)
-				nice = p->nice_backup;
-		}
-		if (nice >= MIN_NICE && nice <= MAX_NICE) {
-			scoped_guard (sched_change, p, DEQUEUE_SAVE | DEQUEUE_NOCLOCK) {
-				p->static_prio = NICE_TO_PRIO(nice);
-				/* normal_prio() of a fair task is its static_prio. */
-				p->prio = p->normal_prio = p->static_prio;
-				set_load_weight(p, false);
+			if (!pi_task) {
+				nice = rlimit_to_nice(task_rlimit(p, RLIMIT_NICE));
+				if (nice > MAX_NICE)
+					nice = p->nice_backup;
+			}
+			if (nice >= MIN_NICE && nice <= MAX_NICE) {
+				int new_prio = NICE_TO_PRIO(nice);
+
+				if (rt_or_dl_prio(p->prio) ||
+				    p->sched_class != &fair_sched_class) {
+					/*
+					 * Task is PI-boosted to RT/DL (or on a
+					 * non-fair class). Only update its fair
+					 * baseline so the rest of
+					 * rt_mutex_setprio() cleanly switches
+					 * sched_class when the boost drops.
+					 */
+					p->static_prio = new_prio;
+					p->normal_prio = new_prio;
+					set_load_weight(p, false);
+				} else if (p->static_prio != new_prio ||
+					   p->normal_prio != new_prio ||
+					   p->prio != new_prio) {
+					scoped_guard (sched_change, p,
+						      DEQUEUE_SAVE | DEQUEUE_NOCLOCK) {
+						p->static_prio = new_prio;
+						/* normal_prio() of a fair task is its static_prio. */
+						p->prio = p->normal_prio = new_prio;
+						set_load_weight(p, false);
+					}
+				}
 			}
 		}
+		__task_rq_unlock(rq, &rf);
 	}
-	__task_rq_unlock(rq, &rf);
 #endif
 
 	trace_android_rvh_rtmutex_prepare_setprio(p, pi_task);
