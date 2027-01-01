@@ -30,9 +30,10 @@ env:
   LLVM_IAS: 1
   CROSS_COMPILE: aarch64-linux-gnu-
   CROSS_COMPILE_ARM32: arm-linux-gnueabi-
+  CROSS_COMPILE_COMPAT: arm-linux-gnueabi-
   KBUILD_BUILD_USER: Abdulbasidi
   KBUILD_BUILD_HOST: github-actions
-  KCFLAGS: "-O3 -march=armv8.2-a+crypto+fp16+dotprod -mcpu=cortex-a78 -mtune=cortex-a78"
+  KCFLAGS: "-O3 -mcpu=cortex-a78 -mtune=cortex-a78"
 
 jobs:
   build:
@@ -58,18 +59,50 @@ jobs:
             device-tree-compiler cpio zip unzip xz-utils zstd kmod \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
             gcc-arm-linux-gnueabi binutils-arm-linux-gnueabi \
-            python3 curl git ca-certificates
+            git-lfs python3 curl git ca-certificates file
 
-      - name: Download AOSP Clang r563880
-        env:
-          GIT_LFS_SKIP_SMUDGE: "1"
+      - name: Setup LLVM toolchain (AOSP r563880, fallback clang-18)
         run: |
-          git clone --depth 1 --branch main https://gitlab.com/DR-KernelArchive/clang/r563880.git clang-AOSP
-          echo "$GITHUB_WORKSPACE/clang-AOSP/bin" >> "$GITHUB_PATH"
-          export PATH="$GITHUB_WORKSPACE/clang-AOSP/bin:$PATH"
-          clang --version
-          ld.lld --version
-          llvm-ar --version
+          set -u
+          AOSP_OK=0
+          for attempt in 1 2; do
+            echo "=== Attempt $attempt: AOSP clang r563880 ==="
+            rm -rf clang-AOSP
+            if GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --branch main https://gitlab.com/DR-KernelArchive/clang/r563880.git clang-AOSP; then
+              if git -C clang-AOSP lfs pull; then
+                export PATH="$GITHUB_WORKSPACE/clang-AOSP/bin:$PATH"
+                if clang --version && ld.lld --version && llvm-ar --version \
+                  && file clang-AOSP/bin/clang-21 | grep -q ELF \
+                  && file clang-AOSP/lib/libLLVM.so | grep -q ELF \
+                  && echo 'int foo(void){return 0;}' | clang --target=aarch64-linux-gnu -c -x c - -o /tmp/clang_test.o \
+                  && file /tmp/clang_test.o | grep -q "ARM aarch64"; then
+                  echo "AOSP clang r563880 verified working."
+                  AOSP_OK=1
+                  break
+                fi
+              fi
+            fi
+            echo "AOSP clang attempt $attempt failed."
+            sleep 5
+          done
+
+          if [ "$AOSP_OK" = "1" ]; then
+            echo "$GITHUB_WORKSPACE/clang-AOSP/bin" >> "$GITHUB_PATH"
+          else
+            echo "Falling back to Ubuntu clang-18 / lld-18 / llvm-18"
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18
+            mkdir -p "$GITHUB_WORKSPACE/llvm-fallback/bin"
+            for t in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip llvm-size llvm-link llvm-dis llvm-modextract llvm-symbolizer; do
+              if [ -e "/usr/bin/${t}-18" ]; then
+                ln -sf "/usr/bin/${t}-18" "$GITHUB_WORKSPACE/llvm-fallback/bin/$t"
+              fi
+            done
+            echo "$GITHUB_WORKSPACE/llvm-fallback/bin" >> "$GITHUB_PATH"
+            export PATH="$GITHUB_WORKSPACE/llvm-fallback/bin:$PATH"
+            clang --version
+            ld.lld --version
+          fi
 
       - name: Fetch extra firmware blobs required by ruby_defconfig
         run: |
@@ -110,13 +143,13 @@ jobs:
           grep -q "kernelsu" drivers/Makefile || echo 'obj-$(CONFIG_KSU) += kernelsu/' >> drivers/Makefile
           grep -q 'drivers/kernelsu/Kconfig' drivers/Kconfig || sed -i '/^endmenu/i source "drivers/kernelsu/Kconfig"\n' drivers/Kconfig
 
+          ls -la drivers/kernelsu
           tail -n 5 drivers/Makefile
           tail -n 5 drivers/Kconfig
 
       - name: Configure kernel
         run: |
           set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/clang-AOSP/bin:$PATH"
           make O=out ruby_defconfig
 
           cat > sukisu.fragment <<'EOF'
@@ -125,12 +158,10 @@ jobs:
           # CONFIG_KSU_DEBUG is not set
           # CONFIG_KSU_DISABLE_MANAGER is not set
           # CONFIG_KSU_DISABLE_POLICY is not set
+          # CONFIG_LOCALVERSION_AUTO is not set
           CONFIG_KALLSYMS=y
           CONFIG_KALLSYMS_ALL=y
           # CONFIG_DEBUG_INFO is not set
-          # CONFIG_DEBUG_INFO_DWARF5 is not set
-          # CONFIG_DEBUG_INFO_COMPRESSED_ZSTD is not set
-          # CONFIG_DEBUG_INFO_BTF is not set
           EOF
 
           if [ "${{ inputs.enable_kpm }}" = "true" ]; then
@@ -143,11 +174,14 @@ jobs:
           ./scripts/kconfig/merge_config.sh -m -O out out/.config sukisu.fragment
           make O=out olddefconfig
 
-          grep -E "CONFIG_KSU|CONFIG_KPM|CONFIG_KPROBES|CONFIG_EXT4_FS=|CONFIG_CFI|CONFIG_KALLSYMS" out/.config
+          grep -E "CONFIG_KSU|CONFIG_KPM|CONFIG_KPROBES|CONFIG_EXT4_FS=|CONFIG_CFI|CONFIG_KALLSYMS|CONFIG_LOCALVERSION" out/.config
           if ! grep -q "^CONFIG_KSU=y" out/.config; then
             echo "ERROR: CONFIG_KSU is not enabled!"
             exit 1
           fi
+
+          make O=out include/config/kernel.release
+          echo "KERNELRELEASE: $(cat out/include/config/kernel.release)"
 
           # Verify every firmware listed in CONFIG_EXTRA_FIRMWARE exists
           FW_LIST=$(sed -n 's/^CONFIG_EXTRA_FIRMWARE="\(.*\)"$/\1/p' out/.config)
@@ -159,13 +193,14 @@ jobs:
           done
           echo "All CONFIG_EXTRA_FIRMWARE files verified present."
 
-      - name: Build kernel and DTB
+      - name: Build kernel and DTBs
         run: |
           set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/clang-AOSP/bin:$PATH"
+          clang --version
+          ld.lld --version
           # Install UAPI headers first so SukiSU preinit runner is enabled
           make O=out headers_install
-          make O=out -j"$(nproc)" Image Image.gz ruby-mt6877-combined.dtb mt6877.dtb 2>&1 | tee build.log
+          make O=out -j"$(nproc)" Image Image.gz dtbs 2>&1 | tee build.log
 
           echo "=== Built boot outputs ==="
           ls -lh out/arch/arm64/boot/Image out/arch/arm64/boot/Image.gz
@@ -208,6 +243,7 @@ jobs:
           cp out/arch/arm64/boot/Image.gz bundle/Image.gz
           cp bundle/ak3/dtb bundle/ruby-mt6877-combined.dtb
           cp bundle/ak3/dtb bundle/dtb
+          cp out/.config bundle/config-sukisu
 
           # Matching SukiSU Nova v3.0.0 manager APK
           curl -fL --retry 3 -o bundle/SukiSU_Nova-v3.0.0-arm64-release.apk \
@@ -223,30 +259,28 @@ jobs:
           - SukiSU_Nova-v3.0.0-arm64-release.apk — менеджер SukiSU Nova (установить после загрузки ядра)
           - Image — несжатый образ ядра (ARM64 Image, совпадает с форматом твоего boot.img)
           - Image.gz — сжатый Image.gz
-          - ruby-mt6877-combined.dtb / dtb — объединённый плоский DTB для ruby (без overlay/__symbols__)
+          - ruby-mt6877-combined.dtb / dtb — объединённый плоский DTB для ruby
 
           Порядок прошивки (AnyKernel3):
           1. Сделай бэкап текущего boot (и vbmeta) через fastboot/recovery!
-             Например из fastbootd/recovery: снять дамп boot через dd или TWRP Backup.
           2. Загрузись в OrangeFox (рекомендуется по инструкции MoonWake для ruby).
           3. Установи SukiSU-Nova-ruby-6.18-AnyKernel3.zip (Install -> выбрать zip -> свайп).
              Скрипт возьмёт твой текущий boot, подменит ядро (Image) и dtb и перепакует
              через magiskboot с сохранением ramdisk, cmdline и заголовка.
           4. Перезагрузись в систему, установи SukiSU_Nova-v3.0.0-arm64-release.apk.
-          5. После первой установки ядра/менеджера root активируется через SukiSU Nova manager
-             (ksud должен быть развёрнут в /data/adb/ksud — менеджер подскажет/установит при настройке).
+          5. Если менеджер покажет, что ksud не развёрнут — выполни установку/обновление через менеджер SukiSU Nova.
 
           Если телефон не загрузился:
-          - В fastboot: fastboot boot (только если поддерживается) или восстанови boot из бэкапа:
-            fastboot flash boot boot_backup.img (для A/B: нужный слот boot_a/boot_b).
-          - Отладка UART/logcat: после загрузки старого ядра можно посмотреть /sys/fs/pstore или last_kmsg.
+          - В fastboot восстанови boot из бэкапа: fastboot flash boot boot_backup.img
+            (для A/B укажи нужный слот boot_a/boot_b или сделай fastboot set_active other).
           EOF
 
           ls -lh bundle/
           cd bundle
           sha256sum SukiSU-Nova-ruby-6.18-AnyKernel3.zip Image Image.gz dtb SukiSU_Nova-v3.0.0-arm64-release.apk > SHA256SUMS.txt || true
 
-      - name: Upload artifacts
+      - name: Upload release artifacts
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: ruby-6.18-sukisu-nova
@@ -254,11 +288,30 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Collect diagnostics (always)
+        if: always()
+        run: |
+          mkdir -p diag
+          cp out/.config diag/config 2>/dev/null || true
+          cp build.log diag/build.log 2>/dev/null || true
+          ls -la diag
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ruby-6.18-sukisu-nova-diag
+          path: diag/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Show build errors on failure
         if: failure()
         run: |
           if [ -f build.log ]; then
-            grep -n -E "error:|undefined reference|No rule to make target|fatal error" build.log | tail -n 80 || true
+            echo "=== First/last errors ==="
+            grep -n -E "error:|undefined reference|No rule to make target|fatal error" build.log | head -n 40 || true
+            grep -n -E "error:|undefined reference|No rule to make target|fatal error" build.log | tail -n 40 || true
             echo "=== tail of build.log ==="
-            tail -n 120 build.log
+            tail -n 150 build.log
           fi
