@@ -1,0 +1,264 @@
+name: Build ruby 6.18 + SukiSU Nova
+
+on:
+  workflow_dispatch:
+    inputs:
+      sukisu_ref:
+        description: "SukiSU Nova tag / branch / commit"
+        required: true
+        default: "v3.0.0"
+        type: string
+      enable_kpm:
+        description: "Enable experimental KPM support"
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches:
+      - sukisu-6.18
+
+concurrency:
+  group: ruby-sukisu-build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  ARCH: arm64
+  LLVM: 1
+  LLVM_IAS: 1
+  CROSS_COMPILE: aarch64-linux-gnu-
+  CROSS_COMPILE_ARM32: arm-linux-gnueabi-
+  KBUILD_BUILD_USER: Abdulbasidi
+  KBUILD_BUILD_HOST: github-actions
+  KCFLAGS: "-O3 -march=armv8.2-a+crypto+fp16+dotprod -mcpu=cortex-a78 -mtune=cortex-a78"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Checkout kernel
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Free disk space
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/microsoft/msedge || true
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc bison flex libssl-dev libelf-dev \
+            device-tree-compiler cpio zip unzip xz-utils zstd kmod \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            gcc-arm-linux-gnueabi binutils-arm-linux-gnueabi \
+            python3 curl git ca-certificates
+
+      - name: Download AOSP Clang r563880
+        env:
+          GIT_LFS_SKIP_SMUDGE: "1"
+        run: |
+          git clone --depth 1 --branch main https://gitlab.com/DR-KernelArchive/clang/r563880.git clang-AOSP
+          echo "$GITHUB_WORKSPACE/clang-AOSP/bin" >> "$GITHUB_PATH"
+          export PATH="$GITHUB_WORKSPACE/clang-AOSP/bin:$PATH"
+          clang --version
+          ld.lld --version
+          llvm-ar --version
+
+      - name: Fetch extra firmware blobs required by ruby_defconfig
+        run: |
+          set -euo pipefail
+          FW_BASE="https://raw.githubusercontent.com/DeltaDumps/redmi_ruby_dump/missi-user-12-SP1A.210812.016-V14.0.9.0.SMOCNXM-release-keys/vendor/firmware"
+          mkdir -p firmware
+          for f in \
+            goodix_cfg_group_m16_GVO.bin \
+            goodix_cfg_group_m16_TM.bin \
+            goodix_firmware_m16_GVO.bin \
+            goodix_firmware_m16_TM.bin \
+            focaltech_ts_fw.bin \
+            aw882xx_acf_m16.bin \
+            soc5_0_ram_mcu_1_1_hdr.bin \
+            soc5_0_ram_bt_1_1_hdr.bin \
+            soc5_0_ram_wmmcu_1_1_hdr.bin \
+            WIFI_RAM_CODE_soc5_0_1_1.bin \
+            lib3a.ccu; do
+            if [ ! -s "firmware/$f" ]; then
+              echo "Downloading $f"
+              curl -fL --retry 3 --retry-delay 3 -o "firmware/$f" "$FW_BASE/$f"
+            fi
+          done
+          ls -lh firmware/
+
+      - name: Integrate SukiSU Nova
+        run: |
+          set -euo pipefail
+          SUKISU_REF="${{ inputs.sukisu_ref }}"
+          SUKISU_REF="${SUKISU_REF:-v3.0.0}"
+          git clone https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
+          git -C KernelSU checkout "$SUKISU_REF"
+          git -C KernelSU rev-parse HEAD
+
+          ln -sfn "$(realpath --relative-to=drivers KernelSU/kernel)" drivers/kernelsu
+          test -f drivers/kernelsu/Kbuild
+
+          grep -q "kernelsu" drivers/Makefile || echo 'obj-$(CONFIG_KSU) += kernelsu/' >> drivers/Makefile
+          grep -q 'drivers/kernelsu/Kconfig' drivers/Kconfig || sed -i '/^endmenu/i source "drivers/kernelsu/Kconfig"\n' drivers/Kconfig
+
+          tail -n 5 drivers/Makefile
+          tail -n 5 drivers/Kconfig
+
+      - name: Configure kernel
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/clang-AOSP/bin:$PATH"
+          make O=out ruby_defconfig
+
+          cat > sukisu.fragment <<'EOF'
+          CONFIG_KSU=y
+          CONFIG_KSU_MANUAL_SU=y
+          # CONFIG_KSU_DEBUG is not set
+          # CONFIG_KSU_DISABLE_MANAGER is not set
+          # CONFIG_KSU_DISABLE_POLICY is not set
+          CONFIG_KALLSYMS=y
+          CONFIG_KALLSYMS_ALL=y
+          # CONFIG_DEBUG_INFO is not set
+          # CONFIG_DEBUG_INFO_DWARF5 is not set
+          # CONFIG_DEBUG_INFO_COMPRESSED_ZSTD is not set
+          # CONFIG_DEBUG_INFO_BTF is not set
+          EOF
+
+          if [ "${{ inputs.enable_kpm }}" = "true" ]; then
+            echo "CONFIG_KPM=y" >> sukisu.fragment
+          else
+            echo "# CONFIG_KPM is not set" >> sukisu.fragment
+          fi
+
+          chmod +x scripts/kconfig/merge_config.sh
+          ./scripts/kconfig/merge_config.sh -m -O out out/.config sukisu.fragment
+          make O=out olddefconfig
+
+          grep -E "CONFIG_KSU|CONFIG_KPM|CONFIG_KPROBES|CONFIG_EXT4_FS=|CONFIG_CFI|CONFIG_KALLSYMS" out/.config
+          if ! grep -q "^CONFIG_KSU=y" out/.config; then
+            echo "ERROR: CONFIG_KSU is not enabled!"
+            exit 1
+          fi
+
+          # Verify every firmware listed in CONFIG_EXTRA_FIRMWARE exists
+          FW_LIST=$(sed -n 's/^CONFIG_EXTRA_FIRMWARE="\(.*\)"$/\1/p' out/.config)
+          for f in $FW_LIST; do
+            if [ ! -f "firmware/$f" ]; then
+              echo "ERROR: missing firmware/$f required by CONFIG_EXTRA_FIRMWARE"
+              exit 1
+            fi
+          done
+          echo "All CONFIG_EXTRA_FIRMWARE files verified present."
+
+      - name: Build kernel and DTB
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/clang-AOSP/bin:$PATH"
+          # Install UAPI headers first so SukiSU preinit runner is enabled
+          make O=out headers_install
+          make O=out -j"$(nproc)" Image Image.gz ruby-mt6877-combined.dtb mt6877.dtb 2>&1 | tee build.log
+
+          echo "=== Built boot outputs ==="
+          ls -lh out/arch/arm64/boot/Image out/arch/arm64/boot/Image.gz
+          find out/arch/arm64/boot/dts -name "ruby-mt6877-combined.dtb" -o -name "mt6877.dtb" | xargs ls -lh
+          # Sanity check: uncompressed ARM64 Image magic 'ARMd' at 0x38
+          ARM_MAGIC=$(dd if=out/arch/arm64/boot/Image bs=1 skip=56 count=4 status=none)
+          echo "Image magic at 0x38: $ARM_MAGIC"
+          [ "$ARM_MAGIC" = "ARMd" ]
+
+      - name: Package AnyKernel3 and release bundle
+        run: |
+          set -euo pipefail
+          mkdir -p bundle/ak3
+
+          git clone --depth 1 --branch ruby https://github.com/DXRN-MoonWake/AnyKernel3.git bundle/ak3
+          rm -rf bundle/ak3/.git
+
+          # Kernel image (uncompressed ARM64 Image, matching device boot layout) and standalone DTB
+          cp out/arch/arm64/boot/Image bundle/ak3/Image
+          DTB_PATH=$(find out/arch/arm64/boot/dts -name "ruby-mt6877-combined.dtb" | head -n 1)
+          if [ -z "$DTB_PATH" ]; then
+            echo "ERROR: ruby-mt6877-combined.dtb not found"
+            exit 1
+          fi
+          cp "$DTB_PATH" bundle/ak3/dtb
+
+          # Ensure permissions preserved for AK3 scripts/binaries
+          find bundle/ak3/tools -type f -exec chmod 0755 {} + || true
+          chmod 0755 bundle/ak3/META-INF/com/google/android/* || true
+          chmod 0644 bundle/ak3/anykernel.sh
+
+          (
+            cd bundle/ak3
+            zip -r -9 "../../SukiSU-Nova-ruby-6.18-AnyKernel3.zip" .
+          )
+          ls -lh bundle/SukiSU-Nova-ruby-6.18-AnyKernel3.zip
+
+          # Raw kernel / dtb files
+          cp out/arch/arm64/boot/Image bundle/Image
+          cp out/arch/arm64/boot/Image.gz bundle/Image.gz
+          cp bundle/ak3/dtb bundle/ruby-mt6877-combined.dtb
+          cp bundle/ak3/dtb bundle/dtb
+
+          # Matching SukiSU Nova v3.0.0 manager APK
+          curl -fL --retry 3 -o bundle/SukiSU_Nova-v3.0.0-arm64-release.apk \
+            "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/download/v3.0.0/SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk"
+
+          cat > bundle/README_RU.txt <<'EOF'
+          Redmi Note 12 Pro 5G (ruby) — ядро 6.18 + SukiSU Nova
+          Источник ядра: Sujalnangla/port-kernel-6.18 (ветка port-kernel-6.18)
+          Root: SukiSU Nova v3.0.0 (встроено в ядро, CONFIG_KSU=y)
+
+          Файлы:
+          - SukiSU-Nova-ruby-6.18-AnyKernel3.zip — прошиваемый zip (через OrangeFox / TWRP)
+          - SukiSU_Nova-v3.0.0-arm64-release.apk — менеджер SukiSU Nova (установить после загрузки ядра)
+          - Image — несжатый образ ядра (ARM64 Image, совпадает с форматом твоего boot.img)
+          - Image.gz — сжатый Image.gz
+          - ruby-mt6877-combined.dtb / dtb — объединённый плоский DTB для ruby (без overlay/__symbols__)
+
+          Порядок прошивки (AnyKernel3):
+          1. Сделай бэкап текущего boot (и vbmeta) через fastboot/recovery!
+             Например из fastbootd/recovery: снять дамп boot через dd или TWRP Backup.
+          2. Загрузись в OrangeFox (рекомендуется по инструкции MoonWake для ruby).
+          3. Установи SukiSU-Nova-ruby-6.18-AnyKernel3.zip (Install -> выбрать zip -> свайп).
+             Скрипт возьмёт твой текущий boot, подменит ядро (Image) и dtb и перепакует
+             через magiskboot с сохранением ramdisk, cmdline и заголовка.
+          4. Перезагрузись в систему, установи SukiSU_Nova-v3.0.0-arm64-release.apk.
+          5. После первой установки ядра/менеджера root активируется через SukiSU Nova manager
+             (ksud должен быть развёрнут в /data/adb/ksud — менеджер подскажет/установит при настройке).
+
+          Если телефон не загрузился:
+          - В fastboot: fastboot boot (только если поддерживается) или восстанови boot из бэкапа:
+            fastboot flash boot boot_backup.img (для A/B: нужный слот boot_a/boot_b).
+          - Отладка UART/logcat: после загрузки старого ядра можно посмотреть /sys/fs/pstore или last_kmsg.
+          EOF
+
+          ls -lh bundle/
+          cd bundle
+          sha256sum SukiSU-Nova-ruby-6.18-AnyKernel3.zip Image Image.gz dtb SukiSU_Nova-v3.0.0-arm64-release.apk > SHA256SUMS.txt || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ruby-6.18-sukisu-nova
+          path: bundle/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Show build errors on failure
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            grep -n -E "error:|undefined reference|No rule to make target|fatal error" build.log | tail -n 80 || true
+            echo "=== tail of build.log ==="
+            tail -n 120 build.log
+          fi
