@@ -150,7 +150,7 @@ jobs:
       - name: Configure kernel
         run: |
           set -euo pipefail
-          make O=out ruby_defconfig
+          make O=out LOCALVERSION= ruby_defconfig
 
           cat > sukisu.fragment <<'EOF'
           CONFIG_KSU=y
@@ -161,7 +161,12 @@ jobs:
           # CONFIG_LOCALVERSION_AUTO is not set
           CONFIG_KALLSYMS=y
           CONFIG_KALLSYMS_ALL=y
+          CONFIG_DEBUG_INFO_NONE=y
           # CONFIG_DEBUG_INFO is not set
+          # CONFIG_DEBUG_INFO_DWARF5 is not set
+          # CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT is not set
+          # CONFIG_DEBUG_INFO_DWARF4 is not set
+          # CONFIG_DEBUG_INFO_COMPRESSED_ZSTD is not set
           EOF
 
           if [ "${{ inputs.enable_kpm }}" = "true" ]; then
@@ -172,16 +177,25 @@ jobs:
 
           chmod +x scripts/kconfig/merge_config.sh
           ./scripts/kconfig/merge_config.sh -m -O out out/.config sukisu.fragment
-          make O=out olddefconfig
+          make O=out LOCALVERSION= olddefconfig
 
-          grep -E "CONFIG_KSU|CONFIG_KPM|CONFIG_KPROBES|CONFIG_EXT4_FS=|CONFIG_CFI|CONFIG_KALLSYMS|CONFIG_LOCALVERSION" out/.config
+          grep -E "CONFIG_KSU|CONFIG_KPM|CONFIG_KPROBES|CONFIG_EXT4_FS=|CONFIG_CFI|CONFIG_KALLSYMS|CONFIG_LOCALVERSION|CONFIG_DEBUG_INFO" out/.config
           if ! grep -q "^CONFIG_KSU=y" out/.config; then
             echo "ERROR: CONFIG_KSU is not enabled!"
             exit 1
           fi
+          if ! grep -q "^CONFIG_DEBUG_INFO_NONE=y" out/.config; then
+            echo "ERROR: DEBUG_INFO_NONE not set, debug info would slow down build!"
+            exit 1
+          fi
 
-          make O=out include/config/kernel.release
-          echo "KERNELRELEASE: $(cat out/include/config/kernel.release)"
+          make O=out LOCALVERSION= include/config/kernel.release
+          KREL=$(cat out/include/config/kernel.release)
+          echo "KERNELRELEASE: $KREL"
+          if [ "$KREL" != "6.18.33-azure" ]; then
+            echo "ERROR: unexpected kernel.release '$KREL' (want exact 6.18.33-azure for vermagic match)"
+            exit 1
+          fi
 
           # Verify every firmware listed in CONFIG_EXTRA_FIRMWARE exists
           FW_LIST=$(sed -n 's/^CONFIG_EXTRA_FIRMWARE="\(.*\)"$/\1/p' out/.config)
@@ -198,9 +212,18 @@ jobs:
           set -euo pipefail
           clang --version
           ld.lld --version
+          export KSU_KERNEL_DIR="$(realpath KernelSU/kernel)"
+          echo "KSU_KERNEL_DIR=$KSU_KERNEL_DIR"
+          test -f "$KSU_KERNEL_DIR/include/uapi/app_profile.h" || ls -la "$KSU_KERNEL_DIR/include"
+
           # Install UAPI headers first so SukiSU preinit runner is enabled
-          make O=out headers_install
-          make O=out -j"$(nproc)" Image Image.gz dtbs 2>&1 | tee build.log
+          make O=out LOCALVERSION= KSU_KERNEL_DIR="$KSU_KERNEL_DIR" headers_install
+
+          # Fast pre-check: compile SukiSU objects alone to catch API errors early
+          make O=out -j"$(nproc)" LOCALVERSION= KSU_KERNEL_DIR="$KSU_KERNEL_DIR" drivers/kernelsu/ 2>&1 | tee ksu_precheck.log
+
+          # Full build
+          make O=out -j"$(nproc)" LOCALVERSION= KSU_KERNEL_DIR="$KSU_KERNEL_DIR" Image Image.gz dtbs 2>&1 | tee build.log
 
           echo "=== Built boot outputs ==="
           ls -lh out/arch/arm64/boot/Image out/arch/arm64/boot/Image.gz
@@ -209,6 +232,10 @@ jobs:
           ARM_MAGIC=$(dd if=out/arch/arm64/boot/Image bs=1 skip=56 count=4 status=none)
           echo "Image magic at 0x38: $ARM_MAGIC"
           [ "$ARM_MAGIC" = "ARMd" ]
+
+          # Verify SukiSU symbols are linked into vmlinux
+          echo "=== KSU symbols in System.map ==="
+          grep -i -m 10 -E "ksu_cred|ksu_init|kernelsu" out/System.map || true
 
       - name: Package AnyKernel3 and release bundle
         run: |
@@ -294,6 +321,7 @@ jobs:
           mkdir -p diag
           cp out/.config diag/config 2>/dev/null || true
           cp build.log diag/build.log 2>/dev/null || true
+          cp ksu_precheck.log diag/ksu_precheck.log 2>/dev/null || true
           ls -la diag
 
       - name: Upload diagnostics
@@ -308,10 +336,12 @@ jobs:
       - name: Show build errors on failure
         if: failure()
         run: |
-          if [ -f build.log ]; then
-            echo "=== First/last errors ==="
-            grep -n -E "error:|undefined reference|No rule to make target|fatal error" build.log | head -n 40 || true
-            grep -n -E "error:|undefined reference|No rule to make target|fatal error" build.log | tail -n 40 || true
-            echo "=== tail of build.log ==="
-            tail -n 150 build.log
-          fi
+          for LOG in ksu_precheck.log build.log; do
+            if [ -f "$LOG" ]; then
+              echo "=== Errors in $LOG ==="
+              grep -n -E "error:|undefined reference|No rule to make target|fatal error" "$LOG" | head -n 40 || true
+              grep -n -E "error:|undefined reference|No rule to make target|fatal error" "$LOG" | tail -n 40 || true
+              echo "=== tail of $LOG ==="
+              tail -n 100 "$LOG"
+            fi
+          done
