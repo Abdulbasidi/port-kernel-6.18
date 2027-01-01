@@ -145,18 +145,41 @@ jobs:
           # __read_overflow() because __builtin_dynamic_object_size sees
           # dynamic index on a fixed array under -O3. Both args are same type.
           python3 - <<'PY'
-          import pathlib
-          p = pathlib.Path('KernelSU/kernel/extension/dynamic_manager.c')
-          s = p.read_text()
-          old = 'if (!memcmp(&dynamic_managers[i], &entry, sizeof(entry))) {'
-          new = 'if (!__builtin_memcmp(&dynamic_managers[i], &entry, sizeof(entry))) {'
-          if old in s:
-              p.write_text(s.replace(old, new, 1))
-              print('patched dynamic_manager.c memcmp -> __builtin_memcmp')
-          elif new in s:
-              print('dynamic_manager.c already patched')
-          else:
-              raise SystemExit('ERROR: expected memcmp pattern not found in dynamic_manager.c')
+          import textwrap
+          from pathlib import Path
+          Path('bundle/README_RU.txt').write_text(textwrap.dedent("""\
+          Redmi Note 12 Pro 5G (ruby) - РЎРЏР Т‘РЎР‚Р С• 6.18.33 + SukiSU Nova
+          Р ВРЎРѓРЎвЂљР С•РЎвЂЎР Р…Р С‘Р С” РЎРЏР Т‘РЎР‚Р В°: Sujalnangla/port-kernel-6.18 (Р Р†Р ВµРЎвЂљР С”Р В° port-kernel-6.18)
+          Root: SukiSU Nova v3.0.0 (Р Р†РЎРѓРЎвЂљРЎР‚Р С•Р ВµР Р… Р Р† РЎРЏР Т‘РЎР‚Р С•, CONFIG_KSU=y)
+
+          Р В¤Р В°Р в„–Р В»РЎвЂ№:
+          - SukiSU-Nova-ruby-6.18-AnyKernel3.zip - Р С—РЎР‚Р С•РЎв‚¬Р С‘Р Р†Р В°Р ВµР СРЎвЂ№Р в„– zip (OrangeFox / TWRP)
+          - SukiSU_Nova-v3.0.0-arm64-release.apk - Р СР ВµР Р…Р ВµР Т‘Р В¶Р ВµРЎР‚ SukiSU Nova (РЎС“РЎРѓРЎвЂљР В°Р Р…Р С•Р Р†Р С‘РЎвЂљРЎРЉ Р С—Р С•РЎРѓР В»Р Вµ Р В·Р В°Р С–РЎР‚РЎС“Р В·Р С”Р С‘)
+          - Image - Р Р…Р ВµРЎРѓР В¶Р В°РЎвЂљРЎвЂ№Р в„– Р С•Р В±РЎР‚Р В°Р В· РЎРЏР Т‘РЎР‚Р В° (ARM64 Image)
+          - Image.gz - РЎРѓР В¶Р В°РЎвЂљРЎвЂ№Р в„– Image.gz
+          - ruby-mt6877-combined.dtb / dtb - DTB Р Т‘Р В»РЎРЏ ruby
+
+          Р Р€РЎРѓРЎвЂљР В°Р Р…Р С•Р Р†Р С”Р В° (AnyKernel3):
+          1. Р РЋР вЂќР вЂўР вЂєР С’Р в„ў Р вЂР В­Р С™Р С’Р Сџ boot (Р С‘ vbmeta) РЎвЂЎР ВµРЎР‚Р ВµР В· fastboot/recovery!
+          2. Р вЂ”Р В°Р С–РЎР‚РЎС“Р В·Р С‘РЎРѓРЎРЉ Р Р† OrangeFox/TWRP.
+          3. Install -> Р Р†РЎвЂ№Р В±Р ВµРЎР‚Р С‘ SukiSU-Nova-ruby-6.18-AnyKernel3.zip -> Р С—РЎР‚Р С•РЎв‚¬Р ВµР в„–.
+             (AK3 РЎР‚Р В°РЎРѓР С—Р В°Р С”РЎС“Р ВµРЎвЂљ РЎвЂљР Р†Р С•Р в„– РЎвЂљР ВµР С”РЎС“РЎвЂ°Р С‘Р в„– boot, Р С—Р С•Р Т‘Р СР ВµР Р…Р С‘РЎвЂљ Image Р С‘ dtb, Р С—Р ВµРЎР‚Р ВµР С—Р В°Р С”РЎС“Р ВµРЎвЂљ РЎвЂЎР ВµРЎР‚Р ВµР В· magiskboot
+             РЎРѓ РЎРѓР С•РЎвЂ¦РЎР‚Р В°Р Р…Р ВµР Р…Р С‘Р ВµР С ramdisk, cmdline Р С‘ Р С•РЎвЂћРЎвЂћРЎРѓР ВµРЎвЂљР С•Р Р†.)
+          4. Р СџР ВµРЎР‚Р ВµР В·Р В°Р С–РЎР‚РЎС“Р В·Р С”Р В° Р Р† РЎРѓР С‘РЎРѓРЎвЂљР ВµР СРЎС“, РЎС“РЎРѓРЎвЂљР В°Р Р…Р С•Р Р†Р С‘ SukiSU_Nova-v3.0.0-arm64-release.apk.
+          5. Р С›РЎвЂљР С”РЎР‚Р С•Р в„– Р СР ВµР Р…Р ВµР Т‘Р В¶Р ВµРЎР‚ SukiSU Nova: Р Т‘Р С•Р В»Р В¶Р ВµР Р… Р С—Р С•Р С”Р В°Р В·Р В°РЎвЂљРЎРЉ РЎР‚Р В°Р В±Р С•РЎвЂЎР С‘Р в„– РЎРѓРЎвЂљР В°РЎвЂљРЎС“РЎРѓ (root Р Т‘Р С•РЎРѓРЎвЂљРЎС“Р С—Р ВµР Р…).
+             ksud РЎРѓР В°Р С РЎР‚Р В°Р В·Р Р†Р С•РЎР‚Р В°РЎвЂЎР С‘Р Р†Р В°Р ВµРЎвЂљРЎРѓРЎРЏ Р СР ВµР Р…Р ВµР Т‘Р В¶Р ВµРЎР‚Р С•Р С Р Р† /data/adb/ksud.
+
+          Р вЂ™Р В°Р В¶Р Р…Р С•:
+          - Р вЂРЎС“РЎвЂљР В»Р С•Р В°Р Т‘Р ВµРЎР‚ Р Т‘Р С•Р В»Р В¶Р ВµР Р… Р В±РЎвЂ№РЎвЂљРЎРЉ РЎР‚Р В°Р В·Р В±Р В»Р С•Р С”Р С‘РЎР‚Р С•Р Р†Р В°Р Р…. Р вЂўРЎРѓР В»Р С‘ vbmeta/AVB Р Р†Р С”Р В»РЎР‹РЎвЂЎР ВµР Р…РЎвЂ№ Р С‘ Р В·Р В°Р С–РЎР‚РЎС“Р В·Р С”Р В° Р Р…Р Вµ Р С—РЎР‚Р С•РЎвЂ¦Р С•Р Т‘Р С‘РЎвЂљ,
+            РЎС“Р В±Р ВµР Т‘Р С‘РЎРѓРЎРЉ РЎвЂЎРЎвЂљР С• vbmeta Р С—РЎР‚Р С•РЎв‚¬Р С‘РЎвЂљ РЎРѓ Р С•РЎвЂљР С”Р В»РЎР‹РЎвЂЎРЎвЂР Р…Р Р…Р С•Р в„– Р Р†Р ВµРЎР‚Р С‘РЎвЂћР С‘Р С”Р В°РЎвЂ Р С‘Р ВµР в„– (AK3 РЎРѓРЎвЂљР В°Р Р†Р С‘РЎвЂљ РЎвЂћР В»Р В°Р С– patch_vbmeta_flag=auto).
+          - Р Р€РЎРѓРЎвЂљРЎР‚Р С•Р в„–РЎРѓРЎвЂљР Р†Р С• A/B: Р С—РЎР‚Р С‘ Р С—РЎР‚Р С•Р В±Р В»Р ВµР СР В°РЎвЂ¦ Р СР С•Р В¶Р Р…Р С• Р С—Р ВµРЎР‚Р ВµР С”Р В»РЎР‹РЎвЂЎР С‘РЎвЂљРЎРЉ РЎРѓР В»Р С•РЎвЂљ (fastboot set_active other).
+          - Р СњР Вµ РЎС“РЎРѓРЎвЂљР В°Р Р…Р В°Р Р†Р В»Р С‘Р Р†Р В°Р в„– Magisk Р С•Р Т‘Р Р…Р С•Р Р†РЎР‚Р ВµР СР ВµР Р…Р Р…Р С• РЎРѓ KSU Р Р† Р С•Р Т‘Р Р…Р С•Р С boot (Р С”Р С•Р Р…РЎвЂћР В»Р С‘Р С”РЎвЂљ).
+          - Р вЂўРЎРѓР В»Р С‘ Р С—Р С•РЎРѓР В»Р Вµ Р С—РЎР‚Р С•РЎв‚¬Р С‘Р Р†Р С”Р С‘ bootloop: fastboot flash boot boot_backup.img (Р С‘Р В»Р С‘ Р С—Р ВµРЎР‚Р ВµР С”Р В»РЎР‹РЎвЂЎР С‘ РЎРѓР В»Р С•РЎвЂљ).
+
+          Р вЂ™Р С•РЎРѓРЎРѓРЎвЂљР В°Р Р…Р С•Р Р†Р В»Р ВµР Р…Р С‘Р Вµ:
+          - fastboot flash boot_a <backup_boot.img>  (Р С‘Р В»Р С‘ boot_b / boot Р Р…Р В° A-only)
+          - Р В»Р С‘Р В±Р С• Р С—Р ВµРЎР‚Р ВµР С”Р В»РЎР‹РЎвЂЎР С‘РЎвЂљРЎРЉ РЎРѓР В»Р С•РЎвЂљ: fastboot --set-active=other
+          """), encoding='utf-8')
           PY
 
           grep -q "kernelsu" drivers/Makefile || echo 'obj-$(CONFIG_KSU) += kernelsu/' >> drivers/Makefile
@@ -314,40 +337,43 @@ jobs:
           curl -fL --retry 3 -o bundle/SukiSU_Nova-v3.0.0-arm64-release.apk \
             "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/download/v3.0.0/SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk"
 
-          cat > bundle/README_RU.txt <<'EOF'
-Redmi Note 12 Pro 5G (ruby) - ядро 6.18.33 + SukiSU Nova
-Источник ядра: Sujalnangla/port-kernel-6.18 (ветка port-kernel-6.18)
-Root: SukiSU Nova v3.0.0 (встроен в ядро, CONFIG_KSU=y)
+          python3 - <<'PY'
+          import textwrap
+          from pathlib import Path
+          Path("bundle/README_RU.txt").write_text(textwrap.dedent("""\
+          Redmi Note 12 Pro 5G (ruby) - kernel 6.18.33 + SukiSU Nova
+          Источник ядра: Sujalnangla/port-kernel-6.18 (ветка port-kernel-6.18)
+          Root: SukiSU Nova v3.0.0 (встроен в ядро, CONFIG_KSU=y)
 
-Файлы:
-- SukiSU-Nova-ruby-6.18-AnyKernel3.zip - прошиваемый zip (OrangeFox / TWRP)
-- SukiSU_Nova-v3.0.0-arm64-release.apk - менеджер SukiSU Nova (установить после загрузки)
-- Image - несжатый образ ядра (ARM64 Image)
-- Image.gz - сжатый Image.gz
-- ruby-mt6877-combined.dtb / dtb - DTB для ruby
+          Файлы:
+          - SukiSU-Nova-ruby-6.18-AnyKernel3.zip - прошиваемый zip (OrangeFox / TWRP)
+          - SukiSU_Nova-v3.0.0-arm64-release.apk - менеджер SukiSU Nova (установить после загрузки)
+          - Image - несжатый образ ядра (ARM64 Image)
+          - Image.gz - сжатый Image.gz
+          - ruby-mt6877-combined.dtb / dtb - DTB для ruby
 
-Установка (AnyKernel3):
-1. СДЕЛАЙ БЭКАП boot (и vbmeta) через fastboot/recovery!
-2. Загрузись в OrangeFox/TWRP.
-3. Install -> выбери SukiSU-Nova-ruby-6.18-AnyKernel3.zip -> прошей.
-   (AK3 распакует твой текущий boot, подменит Image и dtb, перепакует через magiskboot
-   с сохранением ramdisk, cmdline и оффсетов.)
-4. Перезагрузка в систему, установи SukiSU_Nova-v3.0.0-arm64-release.apk.
-5. Открой менеджер SukiSU Nova: должен показать рабочий статус (root доступен).
-   ksud сам разворачивается менеджером в /data/adb/ksud.
+          Установка (AnyKernel3):
+          1. СДЕЛАЙ БЭКАП boot (и vbmeta) через fastboot/recovery!
+          2. Загрузись в OrangeFox/TWRP.
+          3. Install -> выбери SukiSU-Nova-ruby-6.18-AnyKernel3.zip -> прошей.
+             (AK3 распакует твой текущий boot, подменит Image и dtb, перепакует через magiskboot
+             с сохранением ramdisk, cmdline и оффсетов.)
+          4. Перезагрузись в систему, установи SukiSU_Nova-v3.0.0-arm64-release.apk.
+          5. Открой SukiSU Nova: должен показать рабочий статус root.
+             ksud разворачивается менеджером в /data/adb/ksud.
 
-Важно:
-- Бутлоадер должен быть разблокирован. Если vbmeta/AVB включены и загрузка не проходит,
-  убедись что vbmeta прошит с отключённой верификацией (AK3 ставит флаг patch_vbmeta_flag=auto).
-- Устройство A/B: при проблемах можно переключить слот (fastboot set_active other).
-- Не устанавливай Magisk одновременно с KSU в одном boot (конфликт).
-- Если после прошивки bootloop: fastboot flash boot boot_backup.img (или переключи слот).
+          Важно:
+          - Бутлоадер должен быть разблокирован. Если vbmeta/AVB включены и загрузка не проходит,
+            убедись что vbmeta прошит с отключённой верификацией (AK3 ставит patch_vbmeta_flag=auto).
+          - Устройство A/B: при проблемах можно переключить слот (fastboot set_active other).
+          - Не ставь Magisk и KSU в один boot (конфликт).
+          - Если bootloop: fastboot flash boot boot_backup.img (или переключи слот).
 
-Восстановление:
-- fastboot flash boot_a <backup_boot.img>  (или boot_b / boot на A-only)
-- либо переключить слот: fastboot --set-active=other
-EOF
-
+          Восстановление:
+          - fastboot flash boot_a <backup_boot.img> (или boot_b / boot на A-only)
+          - или переключить слот: fastboot --set-active=other
+          """), encoding="utf-8")
+          PY
           ls -lh bundle/
           cd bundle
           sha256sum SukiSU-Nova-ruby-6.18-AnyKernel3.zip Image Image.gz dtb SukiSU_Nova-v3.0.0-arm64-release.apk > SHA256SUMS.txt || true
