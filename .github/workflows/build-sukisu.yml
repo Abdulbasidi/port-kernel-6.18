@@ -299,7 +299,7 @@ jobs:
 
           (
             cd bundle/ak3
-            zip -r -9 "../../SukiSU-Nova-ruby-6.18-AnyKernel3.zip" .
+            zip -r -9 "../SukiSU-Nova-ruby-6.18-AnyKernel3.zip" .
           )
           ls -lh bundle/SukiSU-Nova-ruby-6.18-AnyKernel3.zip
 
