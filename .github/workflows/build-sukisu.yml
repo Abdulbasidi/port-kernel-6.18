@@ -140,6 +140,25 @@ jobs:
           ln -sfn "$(realpath --relative-to=drivers KernelSU/kernel)" drivers/kernelsu
           test -f drivers/kernelsu/Kbuild
 
+          # Fix clang-21 + FORTIFY_SOURCE false positive in v3.0.0:
+          # memcmp(&dynamic_managers[i], &entry, sizeof(entry)) triggers
+          # __read_overflow() because __builtin_dynamic_object_size sees
+          # dynamic index on a fixed array under -O3. Both args are same type.
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('KernelSU/kernel/extension/dynamic_manager.c')
+          s = p.read_text()
+          old = 'if (!memcmp(&dynamic_managers[i], &entry, sizeof(entry))) {'
+          new = 'if (!__builtin_memcmp(&dynamic_managers[i], &entry, sizeof(entry))) {'
+          if old in s:
+              p.write_text(s.replace(old, new, 1))
+              print('patched dynamic_manager.c memcmp -> __builtin_memcmp')
+          elif new in s:
+              print('dynamic_manager.c already patched')
+          else:
+              raise SystemExit('ERROR: expected memcmp pattern not found in dynamic_manager.c')
+          PY
+
           grep -q "kernelsu" drivers/Makefile || echo 'obj-$(CONFIG_KSU) += kernelsu/' >> drivers/Makefile
           grep -q 'drivers/kernelsu/Kconfig' drivers/Kconfig || sed -i '/^endmenu/i source "drivers/kernelsu/Kconfig"\n' drivers/Kconfig
 
@@ -224,7 +243,22 @@ jobs:
           ls -la out/security/selinux/flask.h out/security/selinux/av_permissions.h
 
           # Fast pre-check: compile SukiSU objects alone to catch API errors early
-          make O=out -j"$(nproc)" LOCALVERSION= KSU_KERNEL_DIR="$KSU_KERNEL_DIR" drivers/kernelsu/ 2>&1 | tee ksu_precheck.log
+          # -k keeps going so we see ALL SukiSU compile errors in one run
+          set +e
+          make -k O=out -j"$(nproc)" LOCALVERSION= KSU_KERNEL_DIR="$KSU_KERNEL_DIR" drivers/kernelsu/ 2>&1 | tee ksu_precheck.log
+          KSU_MK_RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$KSU_MK_RC" -ne 0 ]; then
+            echo "=== SukiSU precheck errors (rc=$KSU_MK_RC) ==="
+            grep -nE "error:|fatal error|undefined reference" ksu_precheck.log | head -n 80 || true
+            echo "ERROR: SukiSU precheck failed"
+            exit 1
+          fi
+          if ! grep -q "drivers/kernelsu/" ksu_precheck.log; then
+            echo "ERROR: no kernelsu objects were compiled (unexpected)"
+            exit 1
+          fi
+          echo "SukiSU precheck: OK"
 
           # Full build
           make O=out -j"$(nproc)" LOCALVERSION= KSU_KERNEL_DIR="$KSU_KERNEL_DIR" Image Image.gz dtbs 2>&1 | tee build.log
@@ -281,30 +315,38 @@ jobs:
             "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/download/v3.0.0/SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk"
 
           cat > bundle/README_RU.txt <<'EOF'
-          Redmi Note 12 Pro 5G (ruby) — ядро 6.18 + SukiSU Nova
-          Источник ядра: Sujalnangla/port-kernel-6.18 (ветка port-kernel-6.18)
-          Root: SukiSU Nova v3.0.0 (встроено в ядро, CONFIG_KSU=y)
+Redmi Note 12 Pro 5G (ruby) - ядро 6.18.33 + SukiSU Nova
+Источник ядра: Sujalnangla/port-kernel-6.18 (ветка port-kernel-6.18)
+Root: SukiSU Nova v3.0.0 (встроен в ядро, CONFIG_KSU=y)
 
-          Файлы:
-          - SukiSU-Nova-ruby-6.18-AnyKernel3.zip — прошиваемый zip (через OrangeFox / TWRP)
-          - SukiSU_Nova-v3.0.0-arm64-release.apk — менеджер SukiSU Nova (установить после загрузки ядра)
-          - Image — несжатый образ ядра (ARM64 Image, совпадает с форматом твоего boot.img)
-          - Image.gz — сжатый Image.gz
-          - ruby-mt6877-combined.dtb / dtb — объединённый плоский DTB для ruby
+Файлы:
+- SukiSU-Nova-ruby-6.18-AnyKernel3.zip - прошиваемый zip (OrangeFox / TWRP)
+- SukiSU_Nova-v3.0.0-arm64-release.apk - менеджер SukiSU Nova (установить после загрузки)
+- Image - несжатый образ ядра (ARM64 Image)
+- Image.gz - сжатый Image.gz
+- ruby-mt6877-combined.dtb / dtb - DTB для ruby
 
-          Порядок прошивки (AnyKernel3):
-          1. Сделай бэкап текущего boot (и vbmeta) через fastboot/recovery!
-          2. Загрузись в OrangeFox (рекомендуется по инструкции MoonWake для ruby).
-          3. Установи SukiSU-Nova-ruby-6.18-AnyKernel3.zip (Install -> выбрать zip -> свайп).
-             Скрипт возьмёт твой текущий boot, подменит ядро (Image) и dtb и перепакует
-             через magiskboot с сохранением ramdisk, cmdline и заголовка.
-          4. Перезагрузись в систему, установи SukiSU_Nova-v3.0.0-arm64-release.apk.
-          5. Если менеджер покажет, что ksud не развёрнут — выполни установку/обновление через менеджер SukiSU Nova.
+Установка (AnyKernel3):
+1. СДЕЛАЙ БЭКАП boot (и vbmeta) через fastboot/recovery!
+2. Загрузись в OrangeFox/TWRP.
+3. Install -> выбери SukiSU-Nova-ruby-6.18-AnyKernel3.zip -> прошей.
+   (AK3 распакует твой текущий boot, подменит Image и dtb, перепакует через magiskboot
+   с сохранением ramdisk, cmdline и оффсетов.)
+4. Перезагрузка в систему, установи SukiSU_Nova-v3.0.0-arm64-release.apk.
+5. Открой менеджер SukiSU Nova: должен показать рабочий статус (root доступен).
+   ksud сам разворачивается менеджером в /data/adb/ksud.
 
-          Если телефон не загрузился:
-          - В fastboot восстанови boot из бэкапа: fastboot flash boot boot_backup.img
-            (для A/B укажи нужный слот boot_a/boot_b или сделай fastboot set_active other).
-          EOF
+Важно:
+- Бутлоадер должен быть разблокирован. Если vbmeta/AVB включены и загрузка не проходит,
+  убедись что vbmeta прошит с отключённой верификацией (AK3 ставит флаг patch_vbmeta_flag=auto).
+- Устройство A/B: при проблемах можно переключить слот (fastboot set_active other).
+- Не устанавливай Magisk одновременно с KSU в одном boot (конфликт).
+- Если после прошивки bootloop: fastboot flash boot boot_backup.img (или переключи слот).
+
+Восстановление:
+- fastboot flash boot_a <backup_boot.img>  (или boot_b / boot на A-only)
+- либо переключить слот: fastboot --set-active=other
+EOF
 
           ls -lh bundle/
           cd bundle
