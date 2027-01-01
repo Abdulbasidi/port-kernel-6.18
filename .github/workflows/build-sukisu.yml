@@ -219,6 +219,10 @@ jobs:
           # Install UAPI headers first so SukiSU preinit runner is enabled
           make O=out LOCALVERSION= KSU_KERNEL_DIR="$KSU_KERNEL_DIR" headers_install
 
+          # Generate SELinux headers (flask.h, av_permissions.h) in out/security/selinux
+          make O=out -j"$(nproc)" LOCALVERSION= security/selinux/
+          ls -la out/security/selinux/flask.h out/security/selinux/av_permissions.h
+
           # Fast pre-check: compile SukiSU objects alone to catch API errors early
           make O=out -j"$(nproc)" LOCALVERSION= KSU_KERNEL_DIR="$KSU_KERNEL_DIR" drivers/kernelsu/ 2>&1 | tee ksu_precheck.log
 
